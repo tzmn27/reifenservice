@@ -1,0 +1,283 @@
+// Reifenservice – Buchungsserver
+// Start: node --env-file-if-exists=.env server.js   (Node 22.5+; nutzt das eingebaute node:sqlite)
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const CFG = require('./config');
+const emails = require('./emails');
+const mailer = require('./mailer');
+
+const PORT = Number(process.env.PORT) || 5173;
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+
+// ---------- Datenbank ----------
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(path.join(DATA_DIR, 'bookings.db'));
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  CREATE TABLE IF NOT EXISTS bookings (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    ref        TEXT NOT NULL UNIQUE,
+    service    TEXT NOT NULL,
+    date       TEXT NOT NULL,          -- JJJJ-MM-TT
+    time       TEXT NOT NULL,          -- HH:MM
+    name       TEXT NOT NULL,
+    contact    TEXT NOT NULL,
+    plate      TEXT NOT NULL DEFAULT '',
+    status     TEXT NOT NULL DEFAULT 'confirmed',   -- confirmed | cancelled
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings(date, time, status);
+`);
+
+const q = {
+  countSlot: db.prepare(`SELECT COUNT(*) AS n FROM bookings WHERE date = ? AND time = ? AND status = 'confirmed'`),
+  monthCounts: db.prepare(`SELECT date, time, COUNT(*) AS n FROM bookings WHERE date LIKE ? AND status = 'confirmed' GROUP BY date, time`),
+  insert: db.prepare(`INSERT INTO bookings (ref, service, date, time, name, contact, plate) VALUES (?, ?, ?, ?, ?, ?, ?)`),
+  list: db.prepare(`SELECT id, ref, service, date, time, name, contact, plate, status, created_at FROM bookings WHERE date >= ? ORDER BY date, time, id`),
+  byId: db.prepare(`SELECT ref, service, date, time, name, contact, plate FROM bookings WHERE id = ?`),
+  cancel: db.prepare(`UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'`),
+  purge: db.prepare(`DELETE FROM bookings WHERE date < ?`),
+};
+
+// ---------- Datum & Zeit (in der Zeitzone des Betriebs) ----------
+function nowLocal() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: CFG.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const pad = n => String(n).padStart(2, '0');
+const ymd = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const weekday = date => { const [y, m, d] = date.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+
+function addDays(date, days) {
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return ymd(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}
+
+function bookingWindow() {
+  const { date } = nowLocal();
+  const [y, m] = date.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + CFG.monthsAhead + 1, 0));
+  return { from: date, to: ymd(last.getUTCFullYear(), last.getUTCMonth() + 1, last.getUTCDate()) };
+}
+
+function isValidDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+// Ist die Uhrzeit an diesem Tag grundsätzlich buchbar (geöffnet, im Zeitfenster, Vorlauf)?
+function slotOpen(date, time, now = nowLocal(), win = bookingWindow()) {
+  if (!CFG.times.includes(time)) return false;
+  if (date < win.from || date > win.to) return false;
+  if (!CFG.openDays.includes(weekday(date))) return false;
+  if (CFG.closedDates.includes(date)) return false;
+  if (date === now.date && toMin(time) < now.minutes + CFG.leadMinutes) return false;
+  return true;
+}
+
+function availability(month) {
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const taken = new Map();
+  for (const r of q.monthCounts.all(`${month}-%`)) taken.set(`${r.date} ${r.time}`, r.n);
+  const now = nowLocal(), win = bookingWindow(), out = {};
+  for (let d = 1; d <= days; d++) {
+    const date = ymd(y, m, d);
+    const free = CFG.times.filter(t => slotOpen(date, t, now, win) && (taken.get(`${date} ${t}`) || 0) < CFG.capacityPerSlot);
+    if (free.length) out[date] = free;
+  }
+  return out;
+}
+
+// ---------- HTTP-Helfer ----------
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self' mailto:; frame-ancestors 'none'; base-uri 'self'",
+};
+
+function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
+  const data = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...extra });
+  res.end(data);
+}
+
+function readJson(req, limit = 10_000) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { reject(Object.assign(new Error('bad json'), { status: 400 })); } });
+    req.on('error', reject);
+  });
+}
+
+function clientIp(req) {
+  if (TRUST_PROXY && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+  return req.socket.remoteAddress || '';
+}
+
+// Einfache Begrenzung: max. N Buchungsversuche pro IP und Stunde
+const hits = new Map();
+function rateLimited(ip, max = CFG.maxBookingsPerHour, windowMs = 3_600_000) {
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter(t => now - t < windowMs);
+  if (list.length >= max) { hits.set(ip, list); return true; }
+  list.push(now); hits.set(ip, list); return false;
+}
+setInterval(() => {   // abgelaufene Einträge entfernen, damit die Liste nicht wächst
+  const now = Date.now();
+  for (const [ip, list] of hits) if (list.every(t => now - t >= 3_600_000)) hits.delete(ip);
+}, 600_000).unref();
+
+function isAdmin(req) {
+  if (!ADMIN_PASSWORD) return false;
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Basic ')) return false;
+  const [user, ...rest] = Buffer.from(h.slice(6), 'base64').toString('utf8').split(':');
+  const pass = rest.join(':');
+  const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+  return eq(user, ADMIN_USER) & eq(pass, ADMIN_PASSWORD);
+}
+const askAuth = res => send(res, 401, 'Anmeldung erforderlich', 'text/plain; charset=utf-8', { 'WWW-Authenticate': 'Basic realm="Reifenservice Admin", charset="UTF-8"' });
+
+const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+
+// ---------- Routen ----------
+async function handleApi(req, res, url) {
+  // Öffentliche Konfiguration
+  if (req.method === 'GET' && url.pathname === '/api/config') {
+    const win = bookingWindow();
+    return send(res, 200, { services: CFG.services, times: CFG.times, from: win.from, to: win.to });
+  }
+
+  // Freie Uhrzeiten eines Monats
+  if (req.method === 'GET' && url.pathname === '/api/availability') {
+    const month = url.searchParams.get('month') || '';
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return send(res, 400, { error: 'Ungültiger Monat.' });
+    return send(res, 200, { month, days: availability(month) });
+  }
+
+  // Buchung anlegen
+  if (req.method === 'POST' && url.pathname === '/api/bookings') {
+    if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'JSON erwartet.' });
+    const b = await readJson(req);
+    if (b.website) return send(res, 201, { ref: 'OK' });   // Honeypot: Bots bekommen scheinbaren Erfolg
+
+    const service = clean(b.service, 60), date = clean(b.date, 10), time = clean(b.time, 5);
+    const name = clean(b.name, 100), contact = clean(b.contact, 120), plate = clean(b.plate, 15).toUpperCase();
+    const errors = [];
+    if (!CFG.services.includes(service)) errors.push('Leistung');
+    if (!isValidDate(date) || !CFG.times.includes(time)) errors.push('Termin');
+    if (name.length < 2) errors.push('Name');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact) && !/^\+?[\d\s()/-]{6,}$/.test(contact)) errors.push('Telefon oder E-Mail');
+    if (errors.length) return send(res, 422, { error: `Bitte prüfen: ${errors.join(', ')}.` });
+
+    if (rateLimited(clientIp(req))) return send(res, 429, { error: 'Zu viele Anfragen. Bitte ruf uns an.' });
+
+    // Prüfen und Eintragen in einer Transaktion → keine Überbuchung
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (!slotOpen(date, time) || q.countSlot.get(date, time).n >= CFG.capacityPerSlot) {
+        db.exec('ROLLBACK');
+        return send(res, 409, { error: 'Dieser Termin ist leider nicht mehr frei. Bitte wähle eine andere Uhrzeit.' });
+      }
+      const ref = crypto.randomBytes(3).toString('hex').toUpperCase();
+      q.insert.run(ref, service, date, time, name, contact, plate);
+      db.exec('COMMIT');
+      console.log(`[Buchung] ${ref} · ${date} ${time} · ${service}`);
+      emails.bookingCreated({ ref, service, date, time, name, contact, plate });   // läuft im Hintergrund
+      return send(res, 201, { ref, service, date, time, mailConfirmation: mailer.enabled() && mailer.isEmail(contact) });
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw e;
+    }
+  }
+
+  // ----- Admin -----
+  if (url.pathname.startsWith('/api/admin/')) {
+    if (!isAdmin(req)) return askAuth(res);
+
+    if (req.method === 'GET' && url.pathname === '/api/admin/bookings') {
+      const from = url.searchParams.get('from');
+      return send(res, 200, { bookings: q.list.all(isValidDate(from || '') ? from : nowLocal().date) });
+    }
+    const m = url.pathname.match(/^\/api\/admin\/bookings\/(\d+)\/cancel$/);
+    if (req.method === 'POST' && m) {
+      const id = Number(m[1]);
+      const r = q.cancel.run(id);
+      if (!r.changes) return send(res, 404, { error: 'Nicht gefunden oder bereits storniert.' });
+      const b = q.byId.get(id);
+      console.log(`[Storno] ${b.ref} · ${b.date} ${b.time}`);
+      emails.bookingCancelled(b);
+      return send(res, 200, { ok: true });
+    }
+  }
+
+  return send(res, 404, { error: 'Nicht gefunden.' });
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+
+function serveFile(res, file) {
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, 'Seite nicht gefunden', 'text/plain; charset=utf-8');
+    send(res, 200, data, TYPES[path.extname(file)] || 'application/octet-stream', { 'Cache-Control': 'no-cache' });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+
+    if (url.pathname === '/admin' || url.pathname === '/admin/') {
+      if (!ADMIN_PASSWORD) return send(res, 503, 'Admin ist deaktiviert: ADMIN_PASSWORD in .env setzen.', 'text/plain; charset=utf-8');
+      if (!isAdmin(req)) return askAuth(res);
+      return serveFile(res, path.join(__dirname, 'admin', 'index.html'));
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Methode nicht erlaubt', 'text/plain; charset=utf-8');
+    let p = decodeURIComponent(url.pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const file = path.join(PUBLIC_DIR, path.normalize(p));
+    if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403, 'Verboten', 'text/plain; charset=utf-8');
+    serveFile(res, file);
+  } catch (e) {
+    if (e.status) return send(res, e.status, { error: 'Ungültige Anfrage.' });
+    console.error(e);
+    send(res, 500, { error: 'Serverfehler. Bitte ruf uns an.' });
+  }
+});
+
+// Alte Buchungen regelmäßig löschen
+function purgeOld() {
+  const cutoff = addDays(nowLocal().date, -CFG.retentionDays);
+  const r = q.purge.run(cutoff);
+  if (r.changes) console.log(`[Aufräumen] ${r.changes} alte Buchung(en) gelöscht`);
+}
+purgeOld();
+setInterval(purgeOld, 24 * 3_600_000).unref();
+
+server.listen(PORT, () => {
+  console.log(`Reifenservice läuft auf http://localhost:${PORT}`);
+  console.log(ADMIN_PASSWORD ? `Admin: http://localhost:${PORT}/admin` : 'Admin deaktiviert (ADMIN_PASSWORD fehlt in .env)');
+  console.log(mailer.enabled()
+    ? `E-Mail: über ${mailer.SMTP.host}:${mailer.SMTP.port} (${mailer.SMTP.secure})${process.env.SHOP_EMAIL ? '' : ' – SHOP_EMAIL fehlt, Betrieb bekommt keine Mails'}`
+    : 'E-Mail: nicht eingerichtet (SMTP_HOST/MAIL_FROM in .env) – Mails werden nur protokolliert');
+});

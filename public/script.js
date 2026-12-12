@@ -1,0 +1,197 @@
+// ---------- Mobile Navigation ----------
+const toggle = document.querySelector('.nav-toggle');
+const nav = document.getElementById('nav');
+toggle.addEventListener('click', () => {
+  const open = nav.classList.toggle('open');
+  toggle.setAttribute('aria-expanded', open);
+  toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+});
+nav.addEventListener('click', e => {
+  if (e.target.tagName === 'A') { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }
+});
+
+// ---------- Terminbuchung ----------
+const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const DAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const pad = n => String(n).padStart(2, '0');
+const ymd = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;          // m: 1–12
+const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+
+const state = {
+  cfg: null,
+  svc: 0,
+  view: null,          // Date (1. des angezeigten Monats)
+  avail: {},           // { 'JJJJ-MM-TT': ['08:00', …] } für den angezeigten Monat
+  loading: false,
+  day: null,           // 'JJJJ-MM-TT'
+  slot: null,          // 'HH:MM'
+  busy: false,
+};
+
+const el = id => document.getElementById(id);
+const $services = el('services'), $cal = el('calendar'), $slots = el('slots');
+const $month = el('month-label'), $summary = el('summary'), $submit = el('submit'), $msg = el('form-msg');
+const $prev = el('prev-month'), $next = el('next-month'), $result = el('booking-result');
+const form = el('booking');
+
+function optButton(label, pressed, disabled, onClick, aria) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'opt';
+  b.textContent = label;
+  b.setAttribute('aria-pressed', pressed);
+  if (aria) b.setAttribute('aria-label', aria);
+  b.disabled = disabled;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Serverfehler.'), { status: res.status });
+  return data;
+}
+
+async function loadMonth() {
+  state.loading = true; render();
+  try {
+    const { days } = await api(`/api/availability?month=${monthKey(state.view)}`);
+    state.avail = days;
+    if (state.day && !(state.avail[state.day] || []).includes(state.slot)) state.slot = null;
+    if (state.day && !state.avail[state.day]) state.day = null;
+  } catch {
+    state.avail = {};
+    showMsg('Freie Termine konnten nicht geladen werden. Bitte ruf uns an.', true);
+  }
+  state.loading = false; render();
+}
+
+function renderServices() {
+  $services.replaceChildren(...state.cfg.services.map((s, i) =>
+    optButton(s, i === state.svc, false, () => { state.svc = i; render(); })));
+}
+
+function renderCalendar() {
+  const y = state.view.getFullYear(), m = state.view.getMonth();
+  $month.textContent = `${MONTHS[m]} ${y}`;
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // Montag = 0
+  const count = new Date(y, m + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < lead; i++) { const s = document.createElement('span'); s.className = 'empty'; cells.push(s); }
+  for (let d = 1; d <= count; d++) {
+    const key = ymd(y, m + 1, d);
+    const open = !state.loading && !!state.avail[key];
+    const wd = new Date(y, m, d).getDay();
+    cells.push(optButton(String(d), state.day === key, !open,
+      () => { state.day = key; state.slot = null; render(); },
+      `${DAYS[wd]}, ${d}. ${MONTHS[m]}${open ? '' : ' – nicht verfügbar'}`));
+  }
+  $cal.replaceChildren(...cells);
+  $cal.setAttribute('aria-busy', state.loading);
+
+  const from = parse(state.cfg.from), to = parse(state.cfg.to);
+  $prev.disabled = state.view <= new Date(from.getFullYear(), from.getMonth(), 1);
+  $next.disabled = state.view >= new Date(to.getFullYear(), to.getMonth(), 1);
+}
+
+function renderSlots() {
+  const free = state.day ? state.avail[state.day] || [] : [];
+  $slots.replaceChildren(...state.cfg.times.map(t => {
+    const ok = free.includes(t);
+    const b = optButton(t, state.slot === t, !ok, () => { state.slot = t; render(); }, `${t} Uhr${ok ? '' : ' – belegt'}`);
+    if (state.day && !ok) b.classList.add('taken');
+    return b;
+  }));
+}
+
+function summaryText() {
+  const d = parse(state.day);
+  return `${state.cfg.services[state.svc]} · ${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${state.slot} Uhr`;
+}
+
+function render() {
+  if (!state.cfg) return;
+  renderServices();
+  renderCalendar();
+  renderSlots();
+  const ready = !!(state.day && state.slot);
+  $summary.textContent = ready ? summaryText() : 'Bitte Tag und Uhrzeit wählen.';
+  $submit.disabled = !ready || state.busy;
+  $submit.textContent = state.busy ? 'Wird gesendet …' : 'Termin anfragen';
+}
+
+function showMsg(text, isError = false) {
+  $msg.textContent = text;
+  $msg.classList.toggle('error', isError);
+}
+
+function changeMonth(delta) {
+  state.view = new Date(state.view.getFullYear(), state.view.getMonth() + delta, 1);
+  loadMonth();
+}
+$prev.addEventListener('click', () => changeMonth(-1));
+$next.addEventListener('click', () => changeMonth(1));
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (state.busy || !state.day || !state.slot) return;
+  const data = new FormData(form);
+  let ok = true;
+  for (const name of ['name', 'contact']) {
+    const input = form.elements[name];
+    const bad = !String(data.get(name) || '').trim();
+    input.setAttribute('aria-invalid', bad);
+    if (bad) ok = false;
+  }
+  if (!ok) return showMsg('Bitte Name und Telefon oder E-Mail angeben.', true);
+
+  state.busy = true; showMsg(''); render();
+  try {
+    const summary = summaryText();
+    const r = await api('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service: state.cfg.services[state.svc], date: state.day, time: state.slot,
+        name: data.get('name'), contact: data.get('contact'), plate: data.get('plate'),
+        website: data.get('website'),
+      }),
+    });
+    el('result-ref').textContent = r.ref;
+    el('result-summary').textContent = summary;
+    el('result-mail').hidden = !r.mailConfirmation;
+    form.hidden = true;
+    $result.hidden = false;
+    $result.focus();
+  } catch (err) {
+    showMsg(err.message, true);
+    if (err.status === 409) { state.slot = null; loadMonth(); }
+  } finally {
+    state.busy = false; render();
+  }
+});
+
+el('book-another').addEventListener('click', () => {
+  form.reset();
+  state.day = null; state.slot = null;
+  $result.hidden = true; form.hidden = false;
+  showMsg('');
+  loadMonth();
+});
+
+// ---------- Start ----------
+(async () => {
+  try {
+    state.cfg = await api('/api/config');
+    const from = parse(state.cfg.from);
+    state.view = new Date(from.getFullYear(), from.getMonth(), 1);
+    render();
+    await loadMonth();
+    // Ist der aktuelle Monat schon ausgebucht, direkt den nächsten zeigen
+    if (!Object.keys(state.avail).length && !$next.disabled) changeMonth(1);
+  } catch {
+    showMsg('Die Online-Buchung ist gerade nicht erreichbar. Bitte ruf uns an.', true);
+  }
+})();

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "reifenservice",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--watch", "--env-file-if-exists=.env", "server.js"],
+      "port": 5173
+    }
+  ]
+}

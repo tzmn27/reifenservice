@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[NAME] Reifen – Reifenservice in [ORT]</title>
+<meta name="description" content="Reifenwechsel, Einlagerung, Auswuchten, Achsvermessung und Neureifen in [ORT]. Termin online buchen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="#top" class="logo"><span class="logo-mark" aria-hidden="true"></span>[NAME] Reifen</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav" aria-label="Menü öffnen">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="nav" class="nav">
+      <a href="#leistungen">Leistungen</a>
+      <a href="#ablauf">Ablauf</a>
+      <a href="#termin">Termin</a>
+      <a href="#kontakt">Kontakt</a>
+      <a href="#termin" class="btn btn-primary btn-sm">Termin buchen</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="wrap hero">
+    <div class="hero-text">
+      <div class="eyebrow">205 / 55 R 16 &nbsp;·&nbsp; [ORT]</div>
+      <h1>Räder in guten Händen.</h1>
+      <p class="lead">[Ein Satz zum Betrieb: Wechsel, Wuchten, Einlagerung, schnell und sauber.]</p>
+      <div class="hero-actions">
+        <a href="#termin" class="btn btn-primary">Termin wählen</a>
+        <a href="#leistungen" class="btn btn-ghost">Leistungen ansehen</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <svg viewBox="0 0 400 400" role="img" aria-label="Illustration eines Reifens">
+        <circle cx="200" cy="200" r="184" fill="#1A1D20" stroke="#2D3135" stroke-width="2"/>
+        <circle class="tread" cx="200" cy="200" r="164" fill="none" stroke="#2D3135" stroke-width="30" stroke-dasharray="7 9"/>
+        <circle cx="200" cy="200" r="126" fill="#15181A" stroke="#4A4E52" stroke-width="2"/>
+        <circle cx="200" cy="200" r="104" fill="none" stroke="#ECEBE6" stroke-width="2"/>
+        <g stroke="#ECEBE6" stroke-width="2"><line x1="200" y1="200" x2="200" y2="96"/><line x1="200" y1="200" x2="299" y2="168"/><line x1="200" y1="200" x2="262" y2="284"/><line x1="200" y1="200" x2="138" y2="284"/><line x1="200" y1="200" x2="101" y2="168"/></g>
+        <circle cx="200" cy="200" r="30" fill="#111315" stroke="var(--accent)" stroke-width="3"/>
+        <circle cx="200" cy="200" r="8" fill="var(--accent)"/>
+      </svg>
+    </div>
+  </section>
+
+  <div class="ticker">
+    <div class="wrap ticker-inner">
+      <span>Reifenwechsel</span><span>Auswuchten</span><span>Einlagerung</span><span>Achsvermessung</span><span>Neureifen</span>
+    </div>
+  </div>
+
+  <!-- Leistungen -->
+  <section id="leistungen" class="wrap section split">
+    <h2>Leistungen</h2>
+    <ul class="service-list">
+      <li><span class="num">01</span><span class="s-name">Reifenwechsel</span><span class="s-desc">[Kurzbeschreibung: Sommer-/Winterräder, Montage, Wuchten.]</span><span class="s-price">ab [€]</span></li>
+      <li><span class="num">02</span><span class="s-name">Einlagerung</span><span class="s-desc">[Kurzbeschreibung: Räder sicher über die Saison einlagern.]</span><span class="s-price">ab [€]</span></li>
+      <li><span class="num">03</span><span class="s-name">Auswuchten</span><span class="s-desc">[Kurzbeschreibung.]</span><span class="s-price">ab [€]</span></li>
+      <li><span class="num">04</span><span class="s-name">Achsvermessung</span><span class="s-desc">[Kurzbeschreibung.]</span><span class="s-price">ab [€]</span></li>
+      <li><span class="num">05</span><span class="s-name">Neureifen &amp; Beratung</span><span class="s-desc">[Kurzbeschreibung: Marken, Größen, Beratung.]</span><span class="s-price">auf Anfrage</span></li>
+    </ul>
+  </section>
+
+  <!-- Ablauf -->
+  <section id="ablauf" class="wrap section split">
+    <h2>So läuft's</h2>
+    <ol class="steps">
+      <li class="active"><h3>1 · Termin wählen</h3><p>Leistung, Tag und Uhrzeit online buchen.</p></li>
+      <li><h3>2 · Vorbeikommen</h3><p>[Fahrzeug abgeben oder direkt warten.]</p></li>
+      <li><h3>3 · Weiterfahren</h3><p>[Bezahlen, Räder prüfen, losfahren.]</p></li>
+    </ol>
+  </section>
+
+  <!-- Termin -->
+  <section id="termin" class="wrap section">
+    <h2>Termin buchen</h2>
+    <form class="booking" id="booking" novalidate>
+      <div class="booking-col">
+        <fieldset>
+          <legend class="label">1 · Leistung</legend>
+          <div class="chips" id="services"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend class="label">2 · Tag</legend>
+          <div class="cal-bar">
+            <span id="month-label" aria-live="polite"></span>
+            <div class="cal-nav">
+              <button type="button" id="prev-month" aria-label="Vorheriger Monat">‹</button>
+              <button type="button" id="next-month" aria-label="Nächster Monat">›</button>
+            </div>
+          </div>
+          <div class="weekdays" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+          <div class="calendar" id="calendar"></div>
+        </fieldset>
+      </div>
+
+      <div class="booking-col booking-side">
+        <fieldset>
+          <legend class="label">3 · Uhrzeit</legend>
+          <div class="slots" id="slots"></div>
+        </fieldset>
+
+        <fieldset class="contact-fields">
+          <legend class="label">4 · Kontakt</legend>
+          <label>Name<input type="text" name="name" autocomplete="name" required></label>
+          <label>Telefon oder E-Mail<input type="text" name="contact" autocomplete="email" required></label>
+          <label>Kennzeichen<input type="text" name="plate" autocapitalize="characters" maxlength="15"></label>
+          <label class="hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </fieldset>
+
+        <div class="summary" id="summary" aria-live="polite">Bitte Tag und Uhrzeit wählen.</div>
+        <button type="submit" class="btn-submit" id="submit" disabled>Termin anfragen</button>
+        <p class="form-msg" id="form-msg" role="status"></p>
+        <p class="privacy">Deine Angaben nutzen wir nur für diesen Termin. Mehr in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+      </div>
+    </form>
+
+    <div class="booking booking-done" id="booking-result" tabindex="-1" hidden>
+      <div>
+        <div class="label">Termin eingetragen</div>
+        <p class="done-title">Danke – bis bald!</p>
+        <p class="done-summary" id="result-summary"></p>
+        <p class="done-ref">Buchungsnummer: <strong id="result-ref"></strong></p>
+        <p class="done-note" id="result-mail" hidden>Eine Bestätigung mit Kalendereintrag ist per E-Mail unterwegs.</p>
+        <p class="done-note">Bitte nenne die Nummer, falls du den Termin ändern oder absagen möchtest: [0000 000000].</p>
+        <button type="button" class="btn btn-ghost" id="book-another">Weiteren Termin buchen</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="kontakt" class="wrap site-footer">
+  <div class="footer-inner">
+    <div class="logo footer-logo">[NAME] Reifen</div>
+    <address>[Straße Nr.]<br>[PLZ Ort]</address>
+    <div><a href="tel:+490000000000">[0000 000000]</a><br><a href="mailto:mail@domain.de">[mail@domain.de]</a></div>
+    <div>[Mo–Fr 00:00–00:00]<br>[Sa 00:00–00:00]</div>
+    <div><a href="impressum.html">Impressum</a><br><a href="datenschutz.html">Datenschutz</a></div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

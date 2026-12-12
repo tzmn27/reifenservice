@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Termine – [NAME] Reifen Admin</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"></span>[NAME] Reifen</a>
+    <span class="admin-tag">Admin</span>
+  </div>
+</header>
+
+<main class="wrap admin">
+  <div class="admin-head">
+    <h1>Termine</h1>
+    <div class="controls">
+      <label>ab <input type="date" id="from"></label>
+      <label><input type="checkbox" id="show-cancelled"> Stornierte zeigen</label>
+      <button type="button" id="reload">Aktualisieren</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="list"></div>
+</main>
+
+<script src="/admin.js"></script>
+</body>
+</html>

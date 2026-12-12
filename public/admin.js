@@ -1,0 +1,93 @@
+// Admin-Übersicht der Termine. Die Daten kommen aus /api/admin/* (per Basic Auth geschützt).
+const DAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const $from = document.getElementById('from');
+const $cancelled = document.getElementById('show-cancelled');
+const $list = document.getElementById('list');
+const $stats = document.getElementById('stats');
+
+const pad = n => String(n).padStart(2, '0');
+const t = new Date();
+$from.value = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+
+let bookings = [];
+
+function h(tag, props = {}, ...children) {
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  e.append(...children);
+  return e;
+}
+
+function dayTitle(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return `${DAYS[dt.getDay()]}, ${d}. ${MONTHS[m - 1]} ${y}`;
+}
+
+function render() {
+  const rows = bookings.filter(b => $cancelled.checked || b.status === 'confirmed');
+  const active = bookings.filter(b => b.status === 'confirmed');
+  const today = $from.value;
+  $stats.replaceChildren(
+    h('span', {}, h('strong', { textContent: active.length }), 'Termine'),
+    h('span', {}, h('strong', { textContent: active.filter(b => b.date === today).length }), 'am ersten Tag'),
+  );
+
+  if (!rows.length) {
+    $list.replaceChildren(h('p', { className: 'empty-state', textContent: 'Keine Termine in diesem Zeitraum.' }));
+    return;
+  }
+
+  const byDay = Map.groupBy(rows, b => b.date);
+  $list.replaceChildren(...[...byDay].map(([date, items]) => h('section', { className: 'day' },
+    h('h2', { textContent: dayTitle(date) }),
+    h('table', {},
+      h('thead', {}, h('tr', {}, ...['Zeit', 'Leistung', 'Name', 'Kontakt', 'Kennzeichen', 'Nr.', ''].map(x => h('th', { textContent: x })))),
+      h('tbody', {}, ...items.map(b => {
+        const btn = b.status === 'confirmed'
+          ? h('button', { type: 'button', textContent: 'Stornieren', onclick: () => cancel(b) })
+          : 'storniert';
+        return h('tr', { className: b.status },
+          h('td', { className: 'time', textContent: b.time }),
+          h('td', { textContent: b.service }),
+          h('td', { textContent: b.name }),
+          h('td', {}, contactLink(b.contact)),
+          h('td', { textContent: b.plate || '–' }),
+          h('td', { className: 'ref', textContent: b.ref }),
+          h('td', { className: 'act' }, btn),
+        );
+      })),
+    ),
+  )));
+}
+
+function contactLink(c) {
+  if (c.includes('@')) return h('a', { href: `mailto:${c}`, textContent: c });
+  return h('a', { href: `tel:${c.replace(/[^\d+]/g, '')}`, textContent: c });
+}
+
+async function load() {
+  $list.setAttribute('aria-busy', 'true');
+  try {
+    const res = await fetch(`/api/admin/bookings?from=${encodeURIComponent($from.value)}`);
+    if (!res.ok) throw new Error(res.status === 401 ? 'Nicht angemeldet. Seite neu laden.' : 'Laden fehlgeschlagen.');
+    bookings = (await res.json()).bookings;
+    render();
+  } catch (e) {
+    $list.replaceChildren(h('p', { className: 'empty-state', textContent: e.message }));
+  }
+  $list.removeAttribute('aria-busy');
+}
+
+async function cancel(b) {
+  if (!confirm(`Termin ${b.ref} von ${b.name} am ${dayTitle(b.date)} um ${b.time} Uhr stornieren?`)) return;
+  const res = await fetch(`/api/admin/bookings/${b.id}/cancel`, { method: 'POST' });
+  if (!res.ok) alert('Stornieren fehlgeschlagen.');
+  load();
+}
+
+$from.addEventListener('change', load);
+$cancelled.addEventListener('change', render);
+document.getElementById('reload').addEventListener('click', load);
+load();
