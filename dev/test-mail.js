@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   fs.rmSync(OUT, { recursive: true, force: true });
   let ok = true;
   for (const [mode, port] of modes) {
-    const srv = spawn(process.execPath, [path.join(__dirname, 'fake-smtp.js'), port, mode], { stdio: 'ignore' });
+    const srv = spawn(process.execPath, [path.join(__dirname, 'fake-smtp.js'), port, mode], { stdio: 'ignore', env: { ...process.env, INBOX_PORT: String(port + 1000) } });
     await sleep(400);
     const before = fs.existsSync(OUT) ? fs.readdirSync(OUT).length : 0;
     const env = {

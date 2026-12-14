@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["--watch", "--env-file-if-exists=.env", "server.js"],
       "port": 5173
+    },
+    {
+      "name": "test-postfach",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["dev/fake-smtp.js", "2525", "none"],
+      "port": 2580
     }
   ]
 }
