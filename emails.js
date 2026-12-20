@@ -4,7 +4,7 @@
 const CFG = require('./config');
 const { sendMail, isEmail } = require('./mailer');
 
-const B = CFG.business;
+const B = { ...CFG.business, address: `${CFG.business.street}, ${CFG.business.zipCity}` };
 const SHOP_EMAIL = process.env.SHOP_EMAIL || '';
 const DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];

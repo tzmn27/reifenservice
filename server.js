@@ -14,7 +14,7 @@ const mailer = require('./mailer');
 const PORT = Number(process.env.PORT) || 5173;
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const TRUST_PROXY = process.env.TRUST_PROXY || '0'; // 0 | 1 (X-Forwarded-For) | cloudflare
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 
@@ -128,7 +128,9 @@ function readJson(req, limit = 10_000) {
 }
 
 function clientIp(req) {
-  if (TRUST_PROXY && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+  // Cloudflare hängt an X-Forwarded-For nur an, der erste Eintrag wäre fälschbar. CF-Connecting-IP setzt es selbst.
+  if (TRUST_PROXY === 'cloudflare' && req.headers['cf-connecting-ip']) return String(req.headers['cf-connecting-ip']).trim();
+  if (TRUST_PROXY === '1' && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',')[0].trim();
   return req.socket.remoteAddress || '';
 }
 
@@ -234,16 +236,49 @@ async function handleApi(req, res, url) {
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
+// ---------- Platzhalter in HTML-Seiten ----------
+// {{schlüssel}} wird mit maskiertem Text ersetzt, {{{schlüssel}}} mit fertigem HTML.
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const B = CFG.business;
+const TEMPLATE_VALUES = {
+  name: B.name,
+  town: B.town,
+  street: B.street,
+  zipCity: B.zipCity,
+  phone: B.phone,
+  phoneLink: B.phone.replace(/[^\d+]/g, ''),
+  email: B.email,
+  tagline: B.tagline,
+  metaServices: CFG.serviceOverview.map(s => s.name).join(', '),
+};
+const TEMPLATE_HTML = {
+  hours: B.hours.map(esc).join('<br>'),
+  ticker: CFG.serviceOverview.map(s => `<span>${esc(s.short || s.name)}</span>`).join(''),
+  serviceList: CFG.serviceOverview.map((s, i) =>
+    `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="s-name">${esc(s.name)}</span>` +
+    `<span class="s-desc">${esc(s.description || '')}</span><span class="s-price">${esc(s.price || '')}</span></li>`).join('\n      '),
+};
+function renderHtml(html) {
+  return html
+    .replace(/\{\{\{\s*(\w+)\s*\}\}\}/g, (m, k) => k in TEMPLATE_HTML ? TEMPLATE_HTML[k] : m)
+    .replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => k in TEMPLATE_VALUES ? esc(TEMPLATE_VALUES[k]) : m);
+}
+
 function serveFile(res, file) {
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'Seite nicht gefunden', 'text/plain; charset=utf-8');
-    send(res, 200, data, TYPES[path.extname(file)] || 'application/octet-stream', { 'Cache-Control': 'no-cache' });
+    const ext = path.extname(file);
+    send(res, 200, ext === '.html' ? renderHtml(data.toString('utf8')) : data, TYPES[ext] || 'application/octet-stream', { 'Cache-Control': 'no-cache' });
   });
 }
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    // www.<domain> → <domain>, damit die Seite nur unter einer Adresse läuft
+    if (String(req.headers.host || '').toLowerCase().startsWith('www.') && /^https:\/\/[^/[\]]+$/.test(CFG.business.website)) {
+      res.writeHead(301, { Location: CFG.business.website + url.pathname + url.search }); return res.end();
+    }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {

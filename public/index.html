@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>[NAME] Reifen – Reifenservice in [ORT]</title>
-<meta name="description" content="Reifenwechsel, Einlagerung, Auswuchten, Achsvermessung und Neureifen in [ORT]. Termin online buchen.">
+<title>{{name}} – Reifenservice in {{town}}</title>
+<meta name="description" content="{{metaServices}} in {{town}}. Termin online buchen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a href="#top" class="logo"><span class="logo-mark" aria-hidden="true"></span>[NAME] Reifen</a>
+    <a href="#top" class="logo"><span class="logo-mark" aria-hidden="true"></span>{{name}}</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="nav" aria-label="Menü öffnen">
       <span></span><span></span><span></span>
     </button>
@@ -32,9 +32,9 @@
   <!-- Hero -->
   <section class="wrap hero">
     <div class="hero-text">
-      <div class="eyebrow">205 / 55 R 16 &nbsp;·&nbsp; [ORT]</div>
+      <div class="eyebrow">205 / 55 R 16 &nbsp;·&nbsp; {{town}}</div>
       <h1>Räder in guten Händen.</h1>
-      <p class="lead">[Ein Satz zum Betrieb: Wechsel, Wuchten, Einlagerung, schnell und sauber.]</p>
+      <p class="lead">{{tagline}}</p>
       <div class="hero-actions">
         <a href="#termin" class="btn btn-primary">Termin wählen</a>
         <a href="#leistungen" class="btn btn-ghost">Leistungen ansehen</a>
@@ -55,7 +55,7 @@
 
   <div class="ticker">
     <div class="wrap ticker-inner">
-      <span>Reifenwechsel</span><span>Auswuchten</span><span>Einlagerung</span><span>Achsvermessung</span><span>Neureifen</span>
+      {{{ticker}}}
     </div>
   </div>
 
@@ -63,11 +63,7 @@
   <section id="leistungen" class="wrap section split">
     <h2>Leistungen</h2>
     <ul class="service-list">
-      <li><span class="num">01</span><span class="s-name">Reifenwechsel</span><span class="s-desc">[Kurzbeschreibung: Sommer-/Winterräder, Montage, Wuchten.]</span><span class="s-price">ab [€]</span></li>
-      <li><span class="num">02</span><span class="s-name">Einlagerung</span><span class="s-desc">[Kurzbeschreibung: Räder sicher über die Saison einlagern.]</span><span class="s-price">ab [€]</span></li>
-      <li><span class="num">03</span><span class="s-name">Auswuchten</span><span class="s-desc">[Kurzbeschreibung.]</span><span class="s-price">ab [€]</span></li>
-      <li><span class="num">04</span><span class="s-name">Achsvermessung</span><span class="s-desc">[Kurzbeschreibung.]</span><span class="s-price">ab [€]</span></li>
-      <li><span class="num">05</span><span class="s-name">Neureifen &amp; Beratung</span><span class="s-desc">[Kurzbeschreibung: Marken, Größen, Beratung.]</span><span class="s-price">auf Anfrage</span></li>
+      {{{serviceList}}}
     </ul>
   </section>
 
@@ -133,7 +129,7 @@
         <p class="done-summary" id="result-summary"></p>
         <p class="done-ref">Buchungsnummer: <strong id="result-ref"></strong></p>
         <p class="done-note" id="result-mail" hidden>Eine Bestätigung mit Kalendereintrag ist per E-Mail unterwegs.</p>
-        <p class="done-note">Bitte nenne die Nummer, falls du den Termin ändern oder absagen möchtest: [0000 000000].</p>
+        <p class="done-note">Bitte nenne die Nummer, falls du den Termin ändern oder absagen möchtest: <a href="tel:{{phoneLink}}">{{phone}}</a>.</p>
         <button type="button" class="btn btn-ghost" id="book-another">Weiteren Termin buchen</button>
       </div>
     </div>
@@ -142,10 +138,10 @@
 
 <footer id="kontakt" class="wrap site-footer">
   <div class="footer-inner">
-    <div class="logo footer-logo">[NAME] Reifen</div>
-    <address>[Straße Nr.]<br>[PLZ Ort]</address>
-    <div><a href="tel:+490000000000">[0000 000000]</a><br><a href="mailto:mail@domain.de">[mail@domain.de]</a></div>
-    <div>[Mo–Fr 00:00–00:00]<br>[Sa 00:00–00:00]</div>
+    <div class="logo footer-logo">{{name}}</div>
+    <address>{{street}}<br>{{zipCity}}</address>
+    <div><a href="tel:{{phoneLink}}">{{phone}}</a><br><a href="mailto:{{email}}">{{email}}</a></div>
+    <div>{{{hours}}}</div>
     <div><a href="impressum.html">Impressum</a><br><a href="datenschutz.html">Datenschutz</a></div>
   </div>
 </footer>

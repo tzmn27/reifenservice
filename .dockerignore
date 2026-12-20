@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+data
+dev
+.claude
+node_modules
+*.md
+tunnel.env

@@ -14,7 +14,15 @@ npm start                 # http://localhost:5173
 
 ## Einstellungen
 
-`config.js`: Betriebsdaten (Name, Adresse, Telefon für Mails), Leistungen, Uhrzeiten, Kapazität pro Uhrzeit (Hebebühnen), Öffnungstage, Feiertage/Urlaub, Vorlauf, Buchungszeitraum, Termindauer, Spam-Limit, Löschfrist.
+Alle Betriebsdaten stehen **nur** in `config.js` und werden automatisch in Webseite, Admin-Seite und E-Mails eingesetzt:
+
+- `business`: Name, Ort, Adresse, Telefon, E-Mail, Website, Öffnungszeiten, Satz unter der Überschrift
+- `serviceOverview`: Leistungen mit Beschreibung und Preis (Abschnitt „Leistungen“ und Laufband)
+- `services`: buchbare Leistungen im Formular
+
+In den HTML-Dateien stehen dafür Platzhalter wie `{{name}}` (Text) oder `{{{serviceList}}}` (fertiges HTML), die der Server beim Ausliefern ersetzt (`renderHtml` in `server.js`). Texte, die nur einmal vorkommen (z. B. „So läuft's“), stehen direkt in `public/index.html`.
+
+Außerdem in `config.js`: Uhrzeiten, Kapazität pro Uhrzeit (Hebebühnen), Öffnungstage, Feiertage/Urlaub, Vorlauf, Buchungszeitraum, Termindauer, Spam-Limit, Löschfrist.
 
 ## E-Mails
 
@@ -62,7 +70,28 @@ Eigener SMTP-Versand ohne Zusatzpakete (`mailer.js`). Zugangsdaten in `.env` (si
 - Security-Header (CSP, X-Frame-Options …)
 - Automatische Löschung alter Buchungen nach `retentionDays`
 
-## Online stellen
+## Homeserver (Docker)
+
+Läuft als Container `reifenservice` auf dem Homeserver unter `~/reifenservice` (Port 5173).
+
+- Update vom PC aus: `./deploy.sh` (Git Bash) – überträgt den aktuellen Stand, `.env` und `data/` auf dem Server bleiben.
+- Admin-Passwort anzeigen: `ssh thomas@192.168.178.146 "grep ADMIN_PASSWORD ~/reifenservice/.env"`
+- Logs: `ssh thomas@192.168.178.146 "cd ~/reifenservice && docker compose logs -f"`
+- Mails aktivieren: SMTP-Daten in `~/reifenservice/.env` eintragen, dann `docker compose up -d`.
+
+## Cloudflare Tunnel
+
+Macht die Seite unter der Domain per HTTPS erreichbar, ohne Ports am Router zu öffnen.
+
+1. Domain bei Cloudflare hinzufügen und die Nameserver beim Registrar umstellen.
+2. Im Cloudflare-Dashboard einen Tunnel anlegen, Ziel: `http://reifenservice:5173`.
+3. Auf dem Server `~/reifenservice/tunnel.env` mit `TUNNEL_TOKEN=...` anlegen (`chmod 600`).
+4. In `~/reifenservice/.env`: `TRUST_PROXY=cloudflare` und `COMPOSE_PROFILES=tunnel`.
+5. `website` in `config.js` auf die Domain setzen, dann `./deploy.sh`.
+
+Logs: `docker compose logs -f tunnel`
+
+## Online stellen (ohne Homeserver)
 
 Braucht einen Host, der Node.js dauerhaft laufen lässt **und eine beschreibbare Festplatte** hat (für die SQLite-Datei):
 z. B. Uberspace, Hetzner-VPS, Render/Railway mit Persistent Disk.
