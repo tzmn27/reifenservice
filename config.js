@@ -6,19 +6,19 @@ module.exports = {
 
   // ---------- Betriebsdaten ----------
   business: {
-    name: '[NAME] Reifen',                 // Logo, Seitentitel, Fußzeile, Mails
-    town: '[ORT]',                         // Ort in Überschrift und Seitentitel
-    street: '[Straße Nr.]',
-    zipCity: '[PLZ Ort]',
-    phone: '[0000 000000]',
+    name: 'E.M Reifenservice',                 // Logo, Seitentitel, Fußzeile, Mails
+    town: 'Weitershein',                         // Ort in Überschrift und Seitentitel
+    street: 'Sonnenstraße 6',
+    zipCity: '35305',
+    phone: '01729122481',
     email: '[mail@domain.de]',             // Kontaktadresse in der Fußzeile
     website: 'https://reifenservice-em.de',        // ohne / am Ende
     hours: [                               // Öffnungszeiten, eine Zeile pro Eintrag
-      'Mo–Fr 00:00–00:00',
-      'Sa 00:00–00:00',
+      'Mo–Fr 17:00–22:00',
+      'Sa 08:00–17:00',
     ],
     // Ein Satz unter der großen Überschrift
-    tagline: '[Ein Satz zum Betrieb: Wechsel, Wuchten, Einlagerung, schnell und sauber.]',
+    tagline: 'Platt? Wir machens Glatt!',
   },
 
   // ---------- Leistungen auf der Webseite (Abschnitt „Leistungen“) ----------
