@@ -1,4 +1,6 @@
-# [NAME] Reifen – Webseite mit Terminbuchung
+# E.M Reifenservice – Webseite mit Terminbuchung
+
+Wie alles zusammenhängt (Server, Cloudflare, DNS, Sicherung, offene Punkte), steht in der [Systemdokumentation](DOKUMENTATION.md).
 
 Webseite (Entwurf B2) mit eigenem Buchungs-Backend. Keine externen Pakete: nur Node.js ≥ 22.13 (nutzt das eingebaute `node:sqlite`).
 
@@ -43,6 +45,7 @@ Eigener SMTP-Versand ohne Zusatzpakete (`mailer.js`). Zugangsdaten in `.env` (si
 | Pfad | Inhalt |
 |---|---|
 | `server.js` | HTTP-Server, API, Datenbank |
+| `backup.js` | tägliche Sicherung der Datenbank |
 | `mailer.js` / `emails.js` | SMTP-Versand / Mail-Texte + Kalenderdatei |
 | `dev/` | Test-SMTP-Server und Mail-Test |
 | `config.js` | Betriebseinstellungen |
@@ -65,7 +68,7 @@ Eigener SMTP-Versand ohne Zusatzpakete (`mailer.js`). Zugangsdaten in `.env` (si
 - Überbuchung: Prüfen + Eintragen in einer Transaktion
 - Serverseitige Prüfung von Datum, Öffnungszeit, Vorlauf, Pflichtfeldern
 - Spam: Honeypot-Feld + Limit pro IP/Stunde
-- Admin per Basic Auth (nur über HTTPS betreiben!)
+- Admin per Basic Auth (nur über HTTPS betreiben!), nach 10 falschen Passwörtern 15 Minuten Sperre pro IP
 - Security-Header (CSP, X-Frame-Options …)
 - Automatische Löschung alter Buchungen nach `retentionDays`
 
@@ -77,6 +80,21 @@ Läuft als Container `reifenservice` auf dem Homeserver unter `~/reifenservice` 
 - Admin-Passwort anzeigen: `ssh thomas@192.168.178.146 "grep ADMIN_PASSWORD ~/reifenservice/.env"`
 - Logs: `ssh thomas@192.168.178.146 "cd ~/reifenservice && docker compose logs -f"`
 - Mails aktivieren: SMTP-Daten in `~/reifenservice/.env` eintragen, dann `docker compose up -d`.
+
+## Sicherung
+
+Der Server legt jeden Tag eine geprüfte Kopie der Buchungen an: `data/backups/bookings-JJJJ-MM-TT.db`, dazu eine Kopie in `BACKUP_HOST_DIR` (zweite Festplatte). Aufgehoben werden `backupDays` Tage (`config.js`).
+
+Prüfen, ob es läuft: `docker compose logs reifenservice | grep Sicherung`
+
+Wiederherstellen (auf dem Server in `~/reifenservice`, Datum anpassen). Buchungen nach der Sicherung gehen dabei verloren:
+
+```bash
+docker compose stop reifenservice
+mkdir -p data/vorher && mv data/bookings.db* data/vorher/
+cp data/backups/bookings-JJJJ-MM-TT.db data/bookings.db
+docker compose start reifenservice
+```
 
 ## Cloudflare Tunnel
 

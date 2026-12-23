@@ -67,4 +67,7 @@ module.exports = {
 
   // Buchungen werden so viele Tage nach dem Termin gelöscht (Datensparsamkeit)
   retentionDays: 90,
+
+  // Tägliche Sicherungen, die aufgehoben werden. Gelöschte Buchungen stecken so lange noch in den Sicherungen.
+  backupDays: 14,
 };

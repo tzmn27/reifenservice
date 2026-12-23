@@ -11,6 +11,7 @@ const CFG = require('./config');
 const SERVICE_NAMES = CFG.services.map(s => s.name);
 const emails = require('./emails');
 const mailer = require('./mailer');
+const { runBackup } = require('./backup');
 
 const PORT = Number(process.env.PORT) || 5173;
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
@@ -147,6 +148,7 @@ function rateLimited(ip, max = CFG.maxBookingsPerHour, windowMs = 3_600_000) {
 setInterval(() => {   // abgelaufene Einträge entfernen, damit die Liste nicht wächst
   const now = Date.now();
   for (const [ip, list] of hits) if (list.every(t => now - t >= 3_600_000)) hits.delete(ip);
+  for (const [ip, list] of loginFails) if (list.every(t => now - t >= LOGIN_WINDOW_MS)) loginFails.delete(ip);
 }, 600_000).unref();
 
 function isAdmin(req) {
@@ -157,6 +159,26 @@ function isAdmin(req) {
   const pass = rest.join(':');
   const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
   return eq(user, ADMIN_USER) & eq(pass, ADMIN_PASSWORD);
+}
+
+// Nach zu vielen falschen Passwörtern ist die Anmeldung für diese IP gesperrt, auch mit richtigem Passwort.
+const LOGIN_MAX_FAILS = 10, LOGIN_WINDOW_MS = 15 * 60_000;
+const loginFails = new Map();
+function requireAdmin(req, res) {
+  const ip = clientIp(req), now = Date.now();
+  const fails = (loginFails.get(ip) || []).filter(t => now - t < LOGIN_WINDOW_MS);
+  if (fails.length >= LOGIN_MAX_FAILS) {
+    const wait = Math.ceil((fails[0] + LOGIN_WINDOW_MS - now) / 1000);
+    send(res, 429, `Zu viele falsche Anmeldungen. Bitte in ${Math.ceil(wait / 60)} Minuten erneut versuchen.`, 'text/plain; charset=utf-8', { 'Retry-After': String(wait) });
+    return false;
+  }
+  if (isAdmin(req)) { loginFails.delete(ip); return true; }
+  if (req.headers.authorization) {       // der erste Aufruf ohne Zugangsdaten zählt nicht als Versuch
+    fails.push(now); loginFails.set(ip, fails);
+    if (fails.length === LOGIN_MAX_FAILS) console.warn('[Admin] Anmeldung nach zu vielen falschen Passwörtern vorübergehend gesperrt');
+  }
+  askAuth(res);
+  return false;
 }
 const askAuth = res => send(res, 401, 'Anmeldung erforderlich', 'text/plain; charset=utf-8', { 'WWW-Authenticate': 'Basic realm="Reifenservice Admin", charset="UTF-8"' });
 
@@ -215,7 +237,7 @@ async function handleApi(req, res, url) {
 
   // ----- Admin -----
   if (url.pathname.startsWith('/api/admin/')) {
-    if (!isAdmin(req)) return askAuth(res);
+    if (!requireAdmin(req, res)) return;
 
     if (req.method === 'GET' && url.pathname === '/api/admin/bookings') {
       const from = url.searchParams.get('from');
@@ -285,7 +307,7 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!ADMIN_PASSWORD) return send(res, 503, 'Admin ist deaktiviert: ADMIN_PASSWORD in .env setzen.', 'text/plain; charset=utf-8');
-      if (!isAdmin(req)) return askAuth(res);
+      if (!requireAdmin(req, res)) return;
       return serveFile(res, path.join(__dirname, 'admin', 'index.html'));
     }
 
@@ -310,6 +332,14 @@ function purgeOld() {
 }
 purgeOld();
 setInterval(purgeOld, 24 * 3_600_000).unref();
+
+// Tägliche Sicherung: stündlich prüfen, ob die von heute noch fehlt (holt Ausfälle nach)
+const backup = () => runBackup({
+  db, date: nowLocal().date, keep: CFG.backupDays,
+  localDir: path.join(DATA_DIR, 'backups'), extraDir: process.env.BACKUP_DIR || '',
+});
+backup();
+setInterval(backup, 3_600_000).unref();
 
 server.listen(PORT, () => {
   console.log(`Reifenservice läuft auf http://localhost:${PORT}`);

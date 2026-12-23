@@ -1,0 +1,220 @@
+# Systemdokumentation – E.M Reifenservice
+
+Stand: 23.12.2026. Beschreibt, was wo läuft, warum es so gebaut ist und wie man es betreibt.
+Entwickler-Details (API, Mailtest, lokaler Start) stehen in der [README](README.md).
+
+**Pflege:** Jede Änderung an Technik, Server, Cloudflare, DNS oder Konten kommt im selben Commit hier hinein, dazu eine Zeile ins [Änderungsprotokoll](#12-änderungsprotokoll). Passwörter und Tokens gehören nie in diese Datei, nur der Ort, an dem sie liegen.
+
+## 1. Überblick
+
+Webseite mit Online-Terminbuchung für einen Reifenservice. Sie läuft auf dem eigenen Homeserver und ist über einen Cloudflare Tunnel unter <https://reifenservice-em.de> erreichbar.
+
+```
+Besucher ──HTTPS──> Cloudflare ──> Access-Login (nur bis zum Livegang)
+                                        │
+                                  Cloudflare Tunnel (vom Server aus aufgebaut)
+                                        │
+Homeserver "zimmernetz":  Container reifenservice-tunnel ──HTTP──> Container reifenservice:5173
+                                                                        │
+                                                     SQLite data/bookings.db ──täglich──> interne Platte + USB-Platte
+```
+
+**Status:** noch nicht öffentlich. Der Zugang ist auf freigegebene E-Mail-Adressen beschränkt, siehe [Offene Punkte](#11-offene-punkte).
+
+## 2. Wo liegt was
+
+| Was | Ort |
+|---|---|
+| Quellcode | GitHub `tzmn27/reifenservice` (privat), Branch `main` |
+| Laufende Seite | Homeserver, `~/reifenservice` (Benutzer `thomas`) |
+| Buchungen | Homeserver, `~/reifenservice/data/bookings.db` |
+| Sicherungen | `~/reifenservice/data/backups` und `/srv/serverdisk/reifenservice-backup` (USB-Platte) |
+| Domain, Postfach | bei Hetzner (laut DNS-Einträgen `your-server.de`) |
+| DNS, HTTPS, Tunnel, Login | Cloudflare (kostenloser Tarif) |
+
+**Geheimnisse** (nicht in Git):
+
+| Geheimnis | Ort |
+|---|---|
+| Admin-Passwort, später SMTP-Zugang | Server: `~/reifenservice/.env` (Rechte 600) |
+| Tunnel-Token | Server: `~/reifenservice/tunnel.env` (Rechte 600). Eigene Datei, damit die Webseite ihn nicht sieht |
+| Admin-Passwort für lokale Tests | PC: `.env` im Projektordner. Ein anderes als auf dem Server |
+
+Auf dem Server liegt außerdem `.env.bak-2026-12-20`, eine Kopie der `.env` von vor der Tunnel-Umstellung. Sie enthält das Admin-Passwort und kann weg, sobald sie niemand mehr braucht.
+
+## 3. Homeserver
+
+| | |
+|---|---|
+| Gerät | Laptop Lenovo 80HE, Core M-5Y71, rund 7 GB RAM |
+| System | Ubuntu 26.04.1 LTS, Hostname `zimmernetz` |
+| Adresse | `192.168.178.146` im Heimnetz, zusätzlich über Tailscale. SSH vom PC per Schlüssel |
+| Docker | 29.1.3, Compose 2.40.3, startet mit dem System |
+| Platten | intern 477 GB (davon 100 GB als `/`), USB 466 GB unter `/srv/serverdisk` |
+
+**Container dieses Projekts** (`compose.yaml`):
+
+| Container | Aufgabe | Port |
+|---|---|---|
+| `reifenservice` | Webseite, Buchung, Admin (Node 24, eigenes Image aus `Dockerfile`) | 5173, im Heimnetz ohne HTTPS erreichbar |
+| `reifenservice-tunnel` | Verbindung zu Cloudflare (`cloudflare/cloudflared`) | keiner |
+
+Auf demselben Server laufen unabhängig davon Nextcloud (mit MariaDB), Home Assistant, Syncthing und Samba. Dieses Projekt ändert daran nichts.
+
+## 4. Domain und DNS
+
+Domain `reifenservice-em.de`. Die Nameserver zeigen auf Cloudflare (`aarav` und `vivienne.ns.cloudflare.com`), gepflegt wird DNS nur dort.
+
+| Eintrag | Ziel | Zweck |
+|---|---|---|
+| `@` und `www` | Cloudflare Tunnel (`….cfargotunnel.com`, Proxy an) | Webseite |
+| `MX` | `www4.your-server.de` | Postfach bei Hetzner |
+| `SRV` (imaps, pop3s, submission), `autoconfig` | `mail.your-server.de` | Einrichtung von Mailprogrammen |
+| `TXT` (SPF) | `v=spf1 +mx include:spf.your-server.de ~all` | nur Hetzner darf Mails der Domain verschicken |
+
+Die früheren A- und AAAA-Einträge zum Hetzner-Webspace sind gelöscht. Kommen sie zurück, zeigt die Domain nicht mehr auf den Tunnel.
+
+## 5. Cloudflare
+
+Einstellungen liegen im Dashboard, nicht im Code.
+
+- **Tunnel** `zimmernetz` (Zero Trust → Networks → Tunnels). Zwei „Published applications“: ohne Subdomain und mit `www`, beide auf `http://reifenservice:5173`. HTTP ist hier richtig, die Strecke bis zum Server verschlüsselt der Tunnel.
+- **Access-Application** (Zero Trust → Access → Applications) für `reifenservice-em.de` und `www`. Anmeldung per **One-time PIN**, die Policy erlaubt nur einzeln eingetragene E-Mail-Adressen. Der Login „Cloudflare“ passt nicht, weil Besucher dafür ein Cloudflare-Konto bräuchten.
+- **HTTPS:** Zertifikat von Cloudflare, `http://` wird auf `https://` umgeleitet.
+
+`www` leitet zusätzlich die Webseite selbst auf die Hauptadresse um (`server.js`).
+
+## 6. Anwendung
+
+Node.js ohne fremde Pakete, Daten in SQLite (`node:sqlite`), Seite in einfachem HTML, CSS und JavaScript.
+
+| Datei | Aufgabe |
+|---|---|
+| `config.js` | **einzige Stelle für Betriebsdaten**, Leistungen, Preise und Buchungsregeln |
+| `server.js` | Webserver, API, Buchungslogik, Admin-Anmeldung |
+| `backup.js` | tägliche Sicherung |
+| `emails.js`, `mailer.js` | Mailtexte mit Kalenderdatei, SMTP-Versand |
+| `public/`, `admin/` | Webseite, Admin-Seite. Schriften (Barlow, SIL OFL) liegen in `public/fonts` |
+| `dev/` | Testpostfach und Mailtest, wird nicht auf den Server übertragen |
+| `compose.yaml`, `Dockerfile`, `deploy.sh` | Betrieb und Übertragung auf den Server |
+
+**Buchungsregeln** (in `config.js` änderbar):
+
+| Regel | Wert |
+|---|---|
+| Termine (`timesByDay`) | Mo–Fr 17, 18, 19, 20, 21 Uhr; Sa stündlich 8 bis 16 Uhr |
+| Buchungen pro Uhrzeit (`capacityPerSlot`) | 1 |
+| Geschlossen (`closedDates`) | einzeln eingetragene Tage, muss jedes Jahr ergänzt werden |
+| Vorlauf / Zeitraum | mindestens 60 Minuten / aktueller Monat plus 3 |
+| Löschung alter Buchungen (`retentionDays`) | 90 Tage nach dem Termin |
+
+Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay`. Bei Änderungen beides anpassen. Jede Leistung in `services` ist auch buchbar.
+
+**Umgebungsvariablen** (`.env`, Vorlage `.env.example`):
+
+| Variable | Bedeutung | Auf dem Server |
+|---|---|---|
+| `ADMIN_USER`, `ADMIN_PASSWORD` | Anmeldung `/admin` | gesetzt |
+| `TRUST_PROXY` | woher die Besucher-IP kommt | `cloudflare` |
+| `COMPOSE_PROFILES` | `tunnel` startet den Tunnel mit | `tunnel` |
+| `BACKUP_HOST_DIR` | Ordner für die zweite Sicherung | `/srv/serverdisk/reifenservice-backup` |
+| `SMTP_*`, `MAIL_FROM`, `SHOP_EMAIL` | Mailversand | **leer, Versand ist aus** |
+
+## 7. Sicherheit
+
+| Schutz | Umsetzung |
+|---|---|
+| Heimnetz | keine offenen Ports am Router für dieses Projekt, Verbindung geht vom Server aus |
+| Zugang vor dem Livegang | Cloudflare Access |
+| `/admin` | Benutzer und Passwort, nach 10 falschen Versuchen 15 Minuten Sperre pro IP |
+| Spam | verstecktes Formularfeld, höchstens 5 Buchungen pro IP und Stunde |
+| Doppelbuchung | Prüfen und Eintragen in einer Datenbank-Transaktion |
+| Browser | Content-Security-Policy, keine Inhalte von fremden Servern |
+| Container | läuft ohne Root-Rechte (Benutzer 1000) |
+
+Die Besucher-IP kommt aus `CF-Connecting-IP`. `X-Forwarded-For` ist hinter Cloudflare fälschbar und wird dort nicht benutzt.
+
+## 8. Daten und Datenschutz
+
+Grundlage für die Datenschutzerklärung:
+
+- **Gespeichert je Buchung:** Name, Telefon oder E-Mail, Kennzeichen (freiwillig), Leistung, Termin, Status, Buchungszeitpunkt.
+- **Löschung:** automatisch 90 Tage nach dem Termin, in den Sicherungen bis zu 14 Tage später.
+- **Besucher-IP:** nur im Arbeitsspeicher für Spam-Limit und Anmeldesperre.
+- **Dienstleister:** Cloudflare (USA, entschlüsselt den Verkehr), Hetzner (Mail, sobald aktiv). Mit beiden wird ein Auftragsverarbeitungsvertrag gebraucht.
+- **Keine** Cookies oder Statistik durch die Webseite selbst, keine Google Fonts. Cloudflare Access setzt für die Anmeldung eigene Cookies.
+
+## 9. Sicherung
+
+Täglich kurz nach Mitternacht, nach Ausfällen beim Start: geprüfte Kopie der Datenbank in `data/backups`, zweite Kopie auf der USB-Platte. Aufgehoben werden 14 Tage (`backupDays`). Wiederherstellung: siehe [README, Abschnitt Sicherung](README.md#sicherung).
+
+**Nicht abgedeckt:** Schäden am ganzen Standort (Diebstahl, Brand), `.env` und `tunnel.env`, Einstellungen bei Cloudflare. Fehler stehen nur im Log.
+
+## 10. Betrieb
+
+Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
+
+| Aufgabe | Vorgehen |
+|---|---|
+| Inhalt oder Code ändern | lokal ändern und testen, committen, `./deploy.sh` (Git Bash). `.env`, `tunnel.env` und `data/` bleiben auf dem Server erhalten |
+| Zustand ansehen | `docker compose ps` |
+| Logs | `docker compose logs -f reifenservice` bzw. `tunnel` |
+| Neu starten | `docker compose restart` |
+| `.env` geändert | `docker compose up -d` (ein `restart` übernimmt sie nicht) |
+| Sicherung prüfen | `docker compose logs reifenservice \| grep Sicherung` und `ls -l data/backups` |
+| Admin-Passwort ansehen | `grep ADMIN_PASSWORD .env` |
+| Tunnel aktualisieren | `docker compose pull tunnel && docker compose up -d` |
+| Person freigeben | Cloudflare Access → Application → Policy → Emails |
+
+`deploy.sh` löscht auf dem Server keine Dateien, die im Projekt entfernt wurden. Es überträgt auch Änderungen, die noch nicht committet sind.
+
+**Fehlersuche**
+
+| Anzeichen | Wahrscheinliche Ursache |
+|---|---|
+| 404 von Cloudflare | Route im Tunnel fehlt oder DNS zeigt nicht auf den Tunnel |
+| Fehler 1033 oder 530 | Tunnel-Container oder Server ist aus |
+| Fehler 502 | Container `reifenservice` läuft nicht oder die Route steht auf HTTPS statt HTTP |
+| kein Code per Mail | Adresse fehlt in der Policy (wird absichtlich nicht angezeigt) |
+| `/admin` meldet zu viele Versuche | 15 Minuten warten |
+
+## 11. Offene Punkte
+
+Vor dem Livegang:
+
+- [ ] Impressum und Datenschutzerklärung (Links im Fuß der Seite führen ins Leere)
+- [ ] `config.js`: Kontakt-E-Mail, Beschreibungen, Preise, Schreibweise des Namens („EM“ oder „E.M.“)
+- [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
+- [ ] Mailversand über Hetzner einrichten und mit echtem Postfach testen
+- [ ] Auftragsverarbeitungsverträge mit Cloudflare und Hetzner
+- [ ] Access auf `/admin` und `/api/admin` beschränken, danach von außen testen
+
+Später:
+
+- [ ] Feiertage 2027 ergänzen (z. B. 26.03. und 29.03.)
+- [ ] Warnmail bei fehlgeschlagener Sicherung
+- [ ] Sicherung an einem zweiten Ort
+
+## 12. Änderungsprotokoll
+
+**Entscheidungen**
+
+| Thema | Entscheidung | Grund |
+|---|---|---|
+| Gestaltung | Entwurf B2 aus Claude Design | Auswahl des Betreibers |
+| Backend | eigener Node-Server statt Buchungsdienst | Daten bleiben auf dem eigenen Server |
+| Hosting | Homeserver statt Mietserver | keine laufenden Hostingkosten. Nachteil: Ausfall bei Strom- oder Internetstörung |
+| Zugang von außen | Cloudflare Tunnel statt Portfreigabe | Router bleibt zu, HTTPS inklusive. Nachteil: Cloudflare kann mitlesen |
+| Schriften | vom eigenen Server | keine Datenübertragung an Google |
+
+**Verlauf**
+
+| Datum | Änderung | Commit |
+|---|---|---|
+| 12.12.2026 | Webseite, Buchung, Admin-Seite, E-Mails | `434d7a6` |
+| 14.12.2026 | Testpostfach für lokale Mailtests | `ad967b6` |
+| 14.12.2026 | Betrieb in Docker auf dem Homeserver | `0bcc628` |
+| 20.12.2026 | Domain, Cloudflare Tunnel, Access-Login, `www`-Umleitung | `0bcc628` |
+| 23.12.2026 | Schriften vom eigenen Server | `5a90e7b` |
+| 23.12.2026 | Terminzeiten pro Wochentag, eine Leistungsliste | `b45fd44` |
+| 23.12.2026 | Anmeldesperre, tägliche Sicherung, diese Dokumentation | dieser Commit |
