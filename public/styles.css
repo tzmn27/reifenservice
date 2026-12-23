@@ -144,6 +144,7 @@ h1, h2, h3 { margin: 0; }
 .calendar .empty { height: 44px; }
 
 .slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.slots-hint { grid-column: 1 / -1; margin: 0; color: var(--dim); font-size: 15px; }
 
 .contact-fields { display: flex; flex-direction: column; gap: 12px; }
 .contact-fields .label { margin-bottom: 0; }

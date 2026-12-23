@@ -17,12 +17,11 @@ npm start                 # http://localhost:5173
 Alle Betriebsdaten stehen **nur** in `config.js` und werden automatisch in Webseite, Admin-Seite und E-Mails eingesetzt:
 
 - `business`: Name, Ort, Adresse, Telefon, E-Mail, Website, Öffnungszeiten, Satz unter der Überschrift
-- `serviceOverview`: Leistungen mit Beschreibung und Preis (Abschnitt „Leistungen“ und Laufband)
-- `services`: buchbare Leistungen im Formular
+- `services`: Leistungen mit Name, Beschreibung und Preis (Abschnitt „Leistungen“, Laufband, Buchungsformular und Mails)
 
 In den HTML-Dateien stehen dafür Platzhalter wie `{{name}}` (Text) oder `{{{serviceList}}}` (fertiges HTML), die der Server beim Ausliefern ersetzt (`renderHtml` in `server.js`). Texte, die nur einmal vorkommen (z. B. „So läuft's“), stehen direkt in `public/index.html`.
 
-Außerdem in `config.js`: Uhrzeiten, Kapazität pro Uhrzeit (Hebebühnen), Öffnungstage, Feiertage/Urlaub, Vorlauf, Buchungszeitraum, Termindauer, Spam-Limit, Löschfrist.
+Außerdem in `config.js`: Uhrzeiten pro Wochentag (`timesByDay`), Kapazität pro Uhrzeit (Hebebühnen), Feiertage/Urlaub, Vorlauf, Buchungszeitraum, Termindauer, Spam-Limit, Löschfrist.
 
 ## E-Mails
 

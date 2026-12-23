@@ -7,9 +7,9 @@ module.exports = {
   // ---------- Betriebsdaten ----------
   business: {
     name: 'E.M Reifenservice',                 // Logo, Seitentitel, Fußzeile, Mails
-    town: 'Weitershein',                         // Ort in Überschrift und Seitentitel
+    town: 'Weitershain',                         // Ort in Überschrift und Seitentitel
     street: 'Sonnenstraße 6',
-    zipCity: '35305',
+    zipCity: '35305 Grünberg',
     phone: '01729122481',
     email: '[mail@domain.de]',             // Kontaktadresse in der Fußzeile
     website: 'https://reifenservice-em.de',        // ohne / am Ende
@@ -18,40 +18,37 @@ module.exports = {
       'Sa 08:00–17:00',
     ],
     // Ein Satz unter der großen Überschrift
-    tagline: 'Platt? Wir machens Glatt!',
+    tagline: "Platt? Wir machen's glatt!",
   },
 
-  // ---------- Leistungen auf der Webseite (Abschnitt „Leistungen“) ----------
+  // ---------- Leistungen ----------
+  // Nur hier pflegen: gilt für den Abschnitt „Leistungen“, das Laufband, das Buchungsformular und die Mails.
   // short: Kurzname für das Laufband unter der Überschrift (optional)
-  serviceOverview: [
+  services: [
     { name: 'Reifenwechsel', description: '[Kurzbeschreibung: Sommer-/Winterräder, Montage, Wuchten.]', price: 'ab [€]' },
-    { name: 'Einlagerung', description: '[Kurzbeschreibung: Räder sicher über die Saison einlagern.]', price: 'ab [€]' },
+    { name: 'Wechsel + Einlagerung', short: 'Einlagerung', description: '[Kurzbeschreibung: Räder sicher über die Saison einlagern.]', price: 'ab [€]' },
     { name: 'Auswuchten', description: '[Kurzbeschreibung.]', price: 'ab [€]' },
     { name: 'Achsvermessung', description: '[Kurzbeschreibung.]', price: 'ab [€]' },
-    { name: 'Neureifen & Beratung', short: 'Neureifen', description: '[Kurzbeschreibung: Marken, Größen, Beratung.]', price: 'auf Anfrage' },
+    { name: 'Neureifen / Beratung', short: 'Neureifen', description: '[Kurzbeschreibung: Marken, Größen, Beratung.]', price: 'auf Anfrage' },
   ],
 
   // ---------- Terminbuchung ----------
   // Dauer eines Termins im Kalendereintrag (Minuten)
   appointmentMinutes: 60,
 
-  // Buchbare Leistungen (Auswahl im Buchungsformular)
-  services: [
-    'Reifenwechsel',
-    'Wechsel + Einlagerung',
-    'Auswuchten',
-    'Achsvermessung',
-    'Neureifen / Beratung',
-  ],
-
-  // Startzeiten der Termine
-  times: ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'],
+  // Startzeiten der Termine pro Wochentag: 0 = So, 1 = Mo … 6 = Sa. Fehlt ein Tag, ist er geschlossen.
+  // Passend zu den Öffnungszeiten oben (business.hours) halten.
+  timesByDay: {
+    1: ['17:00', '18:00', '19:00', '20:00', '21:00'],
+    2: ['17:00', '18:00', '19:00', '20:00', '21:00'],
+    3: ['17:00', '18:00', '19:00', '20:00', '21:00'],
+    4: ['17:00', '18:00', '19:00', '20:00', '21:00'],
+    5: ['17:00', '18:00', '19:00', '20:00', '21:00'],
+    6: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'],
+  },
 
   // Buchungen pro Uhrzeit (z. B. Anzahl Hebebühnen)
   capacityPerSlot: 1,
-
-  // Geöffnete Wochentage: 0 = So, 1 = Mo … 6 = Sa
-  openDays: [1, 2, 3, 4, 5],
 
   // Zusätzlich geschlossene Tage (Feiertage, Betriebsurlaub), Format JJJJ-MM-TT
   closedDates: [

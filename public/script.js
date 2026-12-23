@@ -97,11 +97,18 @@ function renderCalendar() {
 }
 
 function renderSlots() {
-  const free = state.day ? state.avail[state.day] || [] : [];
-  $slots.replaceChildren(...state.cfg.times.map(t => {
+  if (!state.day) {
+    const hint = document.createElement('p');
+    hint.className = 'slots-hint';
+    hint.textContent = 'Bitte zuerst einen Tag wählen.';
+    return $slots.replaceChildren(hint);
+  }
+  const free = state.avail[state.day] || [];
+  const times = state.cfg.timesByDay[parse(state.day).getDay()] || [];
+  $slots.replaceChildren(...times.map(t => {
     const ok = free.includes(t);
     const b = optButton(t, state.slot === t, !ok, () => { state.slot = t; render(); }, `${t} Uhr${ok ? '' : ' – belegt'}`);
-    if (state.day && !ok) b.classList.add('taken');
+    if (!ok) b.classList.add('taken');
     return b;
   }));
 }

@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const CFG = require('./config');
+const SERVICE_NAMES = CFG.services.map(s => s.name);
 const emails = require('./emails');
 const mailer = require('./mailer');
 
@@ -60,6 +61,8 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
 const weekday = date => { const [y, m, d] = date.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
 
+const timesOn = date => CFG.timesByDay[weekday(date)] || [];   // Startzeiten an diesem Datum, leer = geschlossen
+
 function addDays(date, days) {
   const [y, m, d] = date.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1, d + days));
@@ -82,9 +85,8 @@ function isValidDate(s) {
 
 // Ist die Uhrzeit an diesem Tag grundsätzlich buchbar (geöffnet, im Zeitfenster, Vorlauf)?
 function slotOpen(date, time, now = nowLocal(), win = bookingWindow()) {
-  if (!CFG.times.includes(time)) return false;
+  if (!timesOn(date).includes(time)) return false;
   if (date < win.from || date > win.to) return false;
-  if (!CFG.openDays.includes(weekday(date))) return false;
   if (CFG.closedDates.includes(date)) return false;
   if (date === now.date && toMin(time) < now.minutes + CFG.leadMinutes) return false;
   return true;
@@ -98,7 +100,7 @@ function availability(month) {
   const now = nowLocal(), win = bookingWindow(), out = {};
   for (let d = 1; d <= days; d++) {
     const date = ymd(y, m, d);
-    const free = CFG.times.filter(t => slotOpen(date, t, now, win) && (taken.get(`${date} ${t}`) || 0) < CFG.capacityPerSlot);
+    const free = timesOn(date).filter(t => slotOpen(date, t, now, win) && (taken.get(`${date} ${t}`) || 0) < CFG.capacityPerSlot);
     if (free.length) out[date] = free;
   }
   return out;
@@ -165,7 +167,7 @@ async function handleApi(req, res, url) {
   // Öffentliche Konfiguration
   if (req.method === 'GET' && url.pathname === '/api/config') {
     const win = bookingWindow();
-    return send(res, 200, { services: CFG.services, times: CFG.times, from: win.from, to: win.to });
+    return send(res, 200, { services: SERVICE_NAMES, timesByDay: CFG.timesByDay, from: win.from, to: win.to });
   }
 
   // Freie Uhrzeiten eines Monats
@@ -184,8 +186,8 @@ async function handleApi(req, res, url) {
     const service = clean(b.service, 60), date = clean(b.date, 10), time = clean(b.time, 5);
     const name = clean(b.name, 100), contact = clean(b.contact, 120), plate = clean(b.plate, 15).toUpperCase();
     const errors = [];
-    if (!CFG.services.includes(service)) errors.push('Leistung');
-    if (!isValidDate(date) || !CFG.times.includes(time)) errors.push('Termin');
+    if (!SERVICE_NAMES.includes(service)) errors.push('Leistung');
+    if (!isValidDate(date) || !timesOn(date).includes(time)) errors.push('Termin');
     if (name.length < 2) errors.push('Name');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact) && !/^\+?[\d\s()/-]{6,}$/.test(contact)) errors.push('Telefon oder E-Mail');
     if (errors.length) return send(res, 422, { error: `Bitte prüfen: ${errors.join(', ')}.` });
@@ -249,12 +251,12 @@ const TEMPLATE_VALUES = {
   phoneLink: B.phone.replace(/[^\d+]/g, ''),
   email: B.email,
   tagline: B.tagline,
-  metaServices: CFG.serviceOverview.map(s => s.name).join(', '),
+  metaServices: SERVICE_NAMES.join(', '),
 };
 const TEMPLATE_HTML = {
   hours: B.hours.map(esc).join('<br>'),
-  ticker: CFG.serviceOverview.map(s => `<span>${esc(s.short || s.name)}</span>`).join(''),
-  serviceList: CFG.serviceOverview.map((s, i) =>
+  ticker: CFG.services.map(s => `<span>${esc(s.short || s.name)}</span>`).join(''),
+  serviceList: CFG.services.map((s, i) =>
     `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="s-name">${esc(s.name)}</span>` +
     `<span class="s-desc">${esc(s.description || '')}</span><span class="s-price">${esc(s.price || '')}</span></li>`).join('\n      '),
 };
