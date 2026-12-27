@@ -37,11 +37,20 @@
       <button type="button" id="push-toggle" hidden>Einschalten</button>
     </div>
   </section>
+  <section class="push" aria-labelledby="cal-title">
+    <div><h2 id="cal-title">Kalender</h2><p id="cal-state" role="status">Einmal abonnieren, dann erscheinen neue Termine von selbst im Kalender.</p></div>
+    <div class="push-actions">
+      <a class="push-link" id="cal-link" hidden>Abonnieren</a>
+      <button type="button" id="cal-copy">Adresse kopieren</button>
+      <button type="button" id="cal-reset">Adresse erneuern</button>
+    </div>
+  </section>
   <div class="stats" id="stats"></div>
   <div id="list"></div>
 </main>
 
 <script src="/admin.js"></script>
 <script src="/admin-push.js"></script>
+<script src="/admin-calendar.js"></script>
 </body>
 </html>

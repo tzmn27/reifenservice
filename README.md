@@ -64,6 +64,8 @@ Eigener SMTP-Versand ohne Zusatzpakete (`mailer.js`). Zugangsdaten in `.env` (si
 | POST | `/api/admin/login`, `/api/admin/logout` | An- und Abmelden (Sitzungs-Cookie, 12 Stunden oder mit „Angemeldet bleiben“ 90 Tage) |
 | GET, POST, DELETE | `/api/admin/push` | Push-Schlüssel abfragen, Gerät an- und abmelden (Login) |
 | POST | `/api/admin/push/test` | Testnachricht an ein Gerät (Login) |
+| GET, POST | `/api/admin/calendar` | Adresse des Kalender-Abos abfragen, erneuern (Login) |
+| GET | `/kalender/<geheim>.ics` | Kalender-Abo: Termine ohne Kundendaten |
 | GET | `/api/admin/bookings?from=JJJJ-MM-TT` | Termine (Login) |
 | POST | `/api/admin/bookings/:id/cancel` | Termin stornieren (Login) |
 

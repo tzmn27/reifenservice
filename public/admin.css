@@ -42,8 +42,8 @@ tr.cancelled td.act { text-decoration: none; }
 .push { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 24px; }
 .push h2 { font-size: 16px; font-weight: 600; }
 .push p { color: var(--muted); font-size: 14px; margin: 0; }
-.push-actions { display: flex; gap: 12px; }
-.push button { background: transparent; border: 1px solid var(--line-2); color: var(--text); height: 44px; padding: 0 16px; font-size: 14px; }
-.push button:hover { border-color: var(--text); }
+.push-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.push button, .push-link { display: inline-flex; align-items: center; background: transparent; border: 1px solid var(--line-2); color: var(--text); height: 44px; padding: 0 16px; font-size: 14px; }
+.push button:hover, .push-link:hover { text-decoration: none; border-color: var(--text); }
 .push [hidden] { display: none; }
 @media (max-width: 480px) { .admin-nav .admin-tag { display: none; } }

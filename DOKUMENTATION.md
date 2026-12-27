@@ -39,6 +39,7 @@ Homeserver "zimmernetz":  Container reifenservice-tunnel ──HTTP──> Conta
 | Admin-Passwort, später SMTP-Zugang | Server: `~/reifenservice/.env` (Rechte 600) |
 | Tunnel-Token | Server: `~/reifenservice/tunnel.env` (Rechte 600). Eigene Datei, damit die Webseite ihn nicht sieht |
 | Schlüssel für Push-Nachrichten | Server: `~/reifenservice/data/vapid.json` (Rechte 600), entsteht beim ersten Start. Geht er verloren, muss jedes Gerät die Benachrichtigungen neu einschalten |
+| Adresse des Kalender-Abos | Server: `~/reifenservice/data/calendar-token.txt` (Rechte 600), im Admin unter „Kalender“ abrufbar und erneuerbar |
 | Admin-Passwort für lokale Tests | PC: `.env` im Projektordner. Ein anderes als auf dem Server |
 
 Auf dem Server liegt außerdem `.env.bak-2026-12-20`, eine Kopie der `.env` von vor der Tunnel-Umstellung. Sie enthält das Admin-Passwort und kann weg, sobald sie niemand mehr braucht.
@@ -128,7 +129,16 @@ Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay
 2. Die App vom Home-Bildschirm öffnen und mit „Angemeldet bleiben“ anmelden. Die Anmeldung aus Safari gilt dort nicht.
 3. „Benachrichtigungen“ → „Einschalten“, erlauben, dann „Test senden“.
 
-Abmelden schaltet die Nachrichten auf dem Gerät aus. Nach dem Ablauf der Sitzung kommen sie weiter.
+**Kalender-Abo:** In der Admin-App unter „Kalender“ auf „Abonnieren“ tippen. Klappt das nicht, „Adresse kopieren“ und auf dem iPhone in den Einstellungen der Kalender-App als Kalenderabo hinzufügen. Neue Termine erscheinen und Stornos verschwinden, sobald der Kalender das Abo neu abruft. Wie oft, bestimmt das Gerät (`REFRESH-INTERVAL` bittet um 15 Minuten).
+
+Zu den Nachrichten: Abmelden schaltet sie auf dem Gerät aus. Nach dem Ablauf der Sitzung kommen sie weiter.
+
+**Suchmaschinen (SEO):** Seitentitel, Beschreibung, Canonical, Vorschau beim Teilen und die Betriebsangaben für Google (schema.org `TireShop`) entstehen aus `config.js`, ebenso `/robots.txt` und `/sitemap.xml`. `/index.html` leitet auf `/` um.
+
+- `headline` steht im Seitentitel und über der großen Überschrift.
+- `hours` in der Form „Mo–Fr 16:30–22:00“ schreiben, sonst fehlen die Zeiten in den Angaben für Google (Hinweis `[SEO]` im Log).
+- `public/vorschau.png` (1200 × 630) ist ein festes Bild mit Name, Leistung und Ort. Ändert sich etwas davon, neu erstellen.
+- Die Google-Sterne sind absichtlich nicht als Auszeichnung hinterlegt, Google lässt das für Bewertungen über den eigenen Betrieb nicht zu.
 
 ## 7. Sicherheit
 
@@ -152,6 +162,7 @@ Grundlage für die Datenschutzerklärung (`public/datenschutz.html`). Ändert si
 - **Löschung:** automatisch 90 Tage nach dem Termin, in den Sicherungen bis zu 14 Tage später.
 - **Besucher-IP:** nur im Arbeitsspeicher für Spam-Limit und Anmeldesperre.
 - **Push-Nachrichten:** nur Termin und Leistung, Ende-zu-Ende verschlüsselt über den Dienst des Geräteherstellers (Apple, Google, Mozilla, Microsoft). Je Gerät liegen Adresse und Schlüssel in der Datenbank.
+- **Kalender-Abo:** Termin, Leistung und Buchungsnummer, keine Kundendaten. Geschützt nur durch die geheime Adresse.
 - **Dienstleister:** Cloudflare (USA, entschlüsselt den Verkehr), Mailanbieter (sobald der Versand aktiv ist). Mit beiden wird ein Auftragsverarbeitungsvertrag gebraucht.
 - **Keine** Cookies für Besucher und keine Statistik durch die Webseite selbst (nur `/admin` setzt nach der Anmeldung ein Sitzungs-Cookie), keine Google Fonts. Cloudflare Access setzt für die Anmeldung eigene Cookies.
 
@@ -199,17 +210,23 @@ Vor dem Livegang:
 - [ ] Impressum und Datenschutzerklärung von Eduard bestätigen und möglichst rechtlich prüfen lassen
 - [ ] Auftragsverarbeitungsvertrag zwischen Eduard und dem Betreiber des Homeservers
 - [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und den Mailanbieter ergänzen
-- [ ] `config.js`: Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“)
+- [ ] `config.js`: Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“, dann auch `public/vorschau.png` neu erstellen)
 - [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
 - [ ] Mailversand: Anbieter festlegen (Postfach mit eigener Domain oder Gmail), einrichten und mit echtem Postfach testen
 - [ ] Auftragsverarbeitungsverträge mit Cloudflare und dem Mailanbieter
 - [ ] Access auf `/admin` und `/api/admin` beschränken, danach von außen testen
 - [ ] Zustimmung der fünf Kunden einholen, deren Bewertungen auf der Seite stehen. Kundenfotos nur mit Zustimmung ergänzen
 - [ ] Admin-App auf Eduards iPhone einrichten und testen, auch die Anmeldung über Cloudflare Access in der App
+- [ ] Solange Access die ganze Seite schützt: eigene Access-Application für `reifenservice-em.de/kalender` mit Policy „Bypass“ (Everyone) anlegen, sonst kommt die Kalender-App nicht an das Abo. Danach auf dem iPhone abonnieren
+
+Nach dem Livegang:
+
+- [ ] Google Search Console einrichten und `https://reifenservice-em.de/sitemap.xml` einreichen. Solange Access davor steht, kann Google die Seite nicht lesen
+- [ ] Webseite im Google-Unternehmensprofil eintragen, Öffnungszeiten und Leistungen dort vervollständigen
+- [ ] Angaben mit dem Google-Test für Rich-Suchergebnisse und die Vorschau in WhatsApp prüfen
 
 Später:
 
-- [ ] Kalendereintrag bei Buchung: neue Termine sollen automatisch in Eduards Kalender erscheinen. Vorhanden ist bisher nur die Kalenderdatei (.ics) im Anhang der Mails, sobald der Mailversand läuft
 - [ ] Feiertage 2027 ergänzen (z. B. 26.03. und 29.03.)
 - [ ] Warnmail bei fehlgeschlagener Sicherung
 - [ ] Sicherung an einem zweiten Ort
@@ -242,4 +259,5 @@ Später:
 | 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | `a02b697` |
 | 27.12.2026 | Kennung an CSS- und JS-Adressen gegen veraltete Zwischenspeicher | `424f3a2` |
 | 27.12.2026 | Impressum und Datenschutzerklärung, keine Mailadressen mehr im Protokoll | `69e962a` |
-| 27.12.2026 | Admin-Seite als App (PWA) mit Push-Nachrichten, „Angemeldet bleiben“ | dieser Commit |
+| 27.12.2026 | Admin-Seite als App (PWA) mit Push-Nachrichten, „Angemeldet bleiben“ | `f1510ff` |
+| 27.12.2026 | Kalender-Abo für neue Buchungen. Suchmaschinen: Titel, Überschrift, Betriebsangaben, robots.txt, Sitemap, Vorschaubild, Website-Symbol | dieser Commit |

@@ -51,6 +51,7 @@ const q = {
   monthCounts: db.prepare(`SELECT date, time, COUNT(*) AS n FROM bookings WHERE date LIKE ? AND status = 'confirmed' GROUP BY date, time`),
   insert: db.prepare(`INSERT INTO bookings (ref, service, date, time, name, contact, plate) VALUES (?, ?, ?, ?, ?, ?, ?)`),
   list: db.prepare(`SELECT id, ref, service, date, time, name, contact, plate, status, created_at FROM bookings WHERE date >= ? ORDER BY date, time, id`),
+  calendar: db.prepare(`SELECT ref, service, date, time, created_at FROM bookings WHERE status = 'confirmed' ORDER BY date, time, id`),
   byId: db.prepare(`SELECT ref, service, date, time, name, contact, plate FROM bookings WHERE id = ?`),
   cancel: db.prepare(`UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'`),
   purge: db.prepare(`DELETE FROM bookings WHERE date < ?`),
@@ -219,6 +220,18 @@ function logout(req, res) {
 const pushDate = d => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
+// ---------- Kalender-Abo ----------
+// Wer die Adresse kennt, sieht die Termine (ohne Kundendaten). Der geheime Teil liegt in data/ und lässt sich im Admin erneuern.
+const CALENDAR_FILE = path.join(DATA_DIR, 'calendar-token.txt');
+function newCalendarToken() {
+  const t = crypto.randomBytes(24).toString('base64url');
+  fs.writeFileSync(CALENDAR_FILE, t, { mode: 0o600 });
+  return t;
+}
+let calendarToken = fs.existsSync(CALENDAR_FILE) ? fs.readFileSync(CALENDAR_FILE, 'utf8').trim() : '';
+if (!/^[\w-]{32}$/.test(calendarToken)) calendarToken = newCalendarToken();
+const calendarUrl = () => `${CFG.business.website}/kalender/${calendarToken}.ics`;
+
 // ---------- Routen ----------
 async function handleApi(req, res, url) {
   // Öffentliche Konfiguration
@@ -294,6 +307,12 @@ async function handleApi(req, res, url) {
       return ok ? send(res, 200, { ok: true }) : send(res, 502, { error: 'Testnachricht nicht zugestellt. Direkt nach dem Einschalten kurz warten und noch einmal versuchen.' });
     }
 
+    // Adresse des Kalender-Abos: abfragen (GET) oder erneuern (POST), danach gilt die alte nicht mehr
+    if (url.pathname === '/api/admin/calendar' && (req.method === 'GET' || req.method === 'POST')) {
+      if (req.method === 'POST') calendarToken = newCalendarToken();
+      return send(res, 200, { url: calendarUrl() });
+    }
+
     const m = url.pathname.match(/^\/api\/admin\/bookings\/(\d+)\/cancel$/);
     if (req.method === 'POST' && m) {
       const id = Number(m[1]);
@@ -316,7 +335,12 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const B = CFG.business;
 const R = CFG.reviews;
+const CITY = B.zipCity.replace(/^\d{5}\s+/, '');
+const PLACE = B.town && B.town !== CITY ? `${CITY}-${B.town}` : CITY;   // z. B. Grünberg-Weitershain
 const TEMPLATE_VALUES = {
+  place: PLACE,
+  headline: B.headline,
+  website: B.website,
   name: B.name,
   owner: B.owner,
   retentionDays: CFG.retentionDays,
@@ -337,6 +361,28 @@ const TEMPLATE_VALUES = {
   reviewsCount: R.count,
   reviewsAsOf: R.asOf,
 };
+// Angaben für Google in maschinenlesbarer Form (schema.org). Ohne Sterne: Für Bewertungen über den eigenen Betrieb lässt Google das nicht zu.
+function businessData() {
+  const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  // Versteht „Mo–Fr 16:30–22:00“ und „Sa 09:00–13:00“. Ist eine Zeile anders geschrieben, fehlen die Zeiten ganz statt halb.
+  const hours = B.hours.map(line => {
+    const m = line.match(/^(Mo|Di|Mi|Do|Fr|Sa|So)(?:\s*[–-]\s*(Mo|Di|Mi|Do|Fr|Sa|So))?\s+(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/);
+    if (!m) return null;
+    const from = DAYS.indexOf(m[1]), to = DAYS.indexOf(m[2] || m[1]);
+    return from <= to ? { '@type': 'OpeningHoursSpecification', dayOfWeek: EN.slice(from, to + 1), opens: m[3], closes: m[4] } : null;
+  });
+  if (hours.includes(null)) console.warn('[SEO] Öffnungszeiten in config.js nicht lesbar, sie fehlen in den Angaben für Google');
+  const data = {
+    '@context': 'https://schema.org', '@type': 'TireShop', '@id': `${B.website}/#betrieb`,
+    name: B.name, url: `${B.website}/`, image: `${B.website}/vorschau.png`,
+    telephone: B.phone.replace(/[^\d+]/g, '').replace(/^0/, '+49'), email: B.email,
+    address: { '@type': 'PostalAddress', streetAddress: B.street, postalCode: B.zipCity.match(/^\d{5}/)?.[0], addressLocality: CITY, addressCountry: 'DE' },
+    hasMap: R.url,
+    ...(hours.length && !hours.includes(null) ? { openingHoursSpecification: hours } : {}),
+  };
+  return JSON.stringify(data).replace(/</g, '\\u003c');   // kein </script> aus Texten möglich
+}
 // Preistabellen und enthaltene Arbeiten einer Leistung
 function serviceDetails(s) {
   const tables = (s.tables || []).map(t =>
@@ -349,6 +395,7 @@ function serviceDetails(s) {
   return tables + included;
 }
 const TEMPLATE_HTML = {
+  businessData: businessData(),
   // Impressum: Angaben, die nur erscheinen, wenn sie in config.js stehen
   legalExtra: [
     B.vatId && `<h2>Umsatzsteuer-ID oder Wirtschafts-ID</h2>\n  <p>${esc(B.vatId)}</p>`,
@@ -410,6 +457,20 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(301, { Location: CFG.business.website + url.pathname + url.search }); return res.end();
     }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+
+    const cal = url.pathname.match(/^\/kalender\/([\w-]+)\.ics$/);
+    if (cal && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (!crypto.timingSafeEqual(sha256(cal[1]), sha256(calendarToken))) return send(res, 404, 'Kalender nicht gefunden', 'text/plain; charset=utf-8');
+      return send(res, 200, emails.calendarFeed(q.calendar.all()), 'text/calendar; charset=utf-8', { 'X-Robots-Tag': 'noindex' });
+    }
+
+    // Für Suchmaschinen: jede Seite nur unter einer Adresse, dazu robots.txt und sitemap.xml
+    if (url.pathname === '/index.html') { res.writeHead(301, { Location: '/' + url.search }); return res.end(); }
+    if (url.pathname === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow:\n\nSitemap: ${B.website}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'no-cache' });
+    if (url.pathname === '/sitemap.xml') return send(res, 200,
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      ['/', '/impressum.html', '/datenschutz.html'].map(p => `  <url><loc>${esc(B.website + p)}</loc></url>\n`).join('') + '</urlset>\n',
+      'application/xml; charset=utf-8', { 'Cache-Control': 'no-cache' });
 
     // Beschreibung der Admin-App für „Zum Home-Bildschirm“
     if (url.pathname === '/admin.webmanifest') return send(res, 200, {

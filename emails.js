@@ -33,15 +33,16 @@ const icsText = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').repla
 // Zeilen über 75 Byte falten (RFC 5545)
 const fold = line => { const out = []; let cur = ''; for (const ch of line) { if (Buffer.byteLength(cur + ch) > 74) { out.push(cur); cur = ' '; } cur += ch; } out.push(cur); return out.join('\r\n'); };
 
+const DOMAIN = (B.website.match(/\/\/([^/]+)/) || [])[1] || 'reifenservice.local';
+const icsSpan = b => { const start = zonedToUtc(b.date, b.time); return [start, new Date(start.getTime() + CFG.appointmentMinutes * 60_000)]; };
+
 function icsFile(b, cancelled = false) {
-  const start = zonedToUtc(b.date, b.time);
-  const end = new Date(start.getTime() + CFG.appointmentMinutes * 60_000);
-  const domain = (B.website.match(/\/\/([^/]+)/) || [])[1] || 'reifenservice.local';
+  const [start, end] = icsSpan(b);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${icsText(B.name)}//Terminbuchung//DE`,
     `METHOD:${cancelled ? 'CANCEL' : 'PUBLISH'}`, 'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:${b.ref}@${domain}`,
+    `UID:${b.ref}@${DOMAIN}`,
     `SEQUENCE:${cancelled ? 1 : 0}`,
     `DTSTAMP:${icsDate(new Date())}`,
     `DTSTART:${icsDate(start)}`,
@@ -52,6 +53,24 @@ function icsFile(b, cancelled = false) {
     `STATUS:${cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
     ...(cancelled ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Termin Reifenservice', 'TRIGGER:-PT2H', 'END:VALARM']),
     'END:VEVENT', 'END:VCALENDAR', '',
+  ].map(fold).join('\r\n');
+}
+
+// Kalender-Abo für den Betrieb: alle bestätigten Termine. Ohne Kundendaten, weil Kalender-Apps die Adresse
+// ohne Anmeldung abrufen. Stornierte Termine fehlen hier und verschwinden damit beim nächsten Abruf.
+function calendarFeed(bookings) {
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${icsText(B.name)}//Terminbuchung//DE`, 'METHOD:PUBLISH', 'CALSCALE:GREGORIAN',
+    `X-WR-CALNAME:${icsText(`${B.name} Termine`)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M',
+    ...bookings.flatMap(b => {
+      const [start, end] = icsSpan(b);
+      return ['BEGIN:VEVENT', `UID:${b.ref}@${DOMAIN}`,
+        `DTSTAMP:${icsDate(new Date(`${b.created_at.replace(' ', 'T')}Z`))}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`,
+        `SUMMARY:${icsText(b.service)}`,
+        `DESCRIPTION:${icsText(`Buchungsnummer ${b.ref}\nName und Kontakt: ${B.website}/admin`)}`,
+        'STATUS:CONFIRMED', 'END:VEVENT'];
+    }),
+    'END:VCALENDAR', '',
   ].map(fold).join('\r\n');
 }
 
@@ -125,4 +144,4 @@ Fragen? Ruf uns an: ${B.phone}${signature}`,
   }, `Mail Storno ${b.ref}`);
 }
 
-module.exports = { bookingCreated, bookingCancelled, icsFile, zonedToUtc };
+module.exports = { bookingCreated, bookingCancelled, icsFile, calendarFeed, zonedToUtc };

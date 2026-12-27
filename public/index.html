@@ -3,8 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{name}} – Reifenservice in {{town}}</title>
-<meta name="description" content="{{metaServices}} in {{town}}. Termin online buchen.">
+<title>{{headline}} in {{place}} – {{name}}</title>
+<meta name="description" content="{{metaServices}} in {{place}}. Termin online buchen.">
+<link rel="canonical" href="{{website}}/">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<!-- Vorschau beim Teilen, z. B. in WhatsApp -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="{{name}}">
+<meta property="og:title" content="{{name}} in {{place}}">
+<meta property="og:description" content="{{headline}}. Termin online buchen.">
+<meta property="og:url" content="{{website}}/">
+<meta property="og:image" content="{{website}}/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{name}}, {{headline}} in {{place}}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{{businessData}}}</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body id="top">
@@ -29,8 +45,7 @@
   <!-- Hero -->
   <section class="wrap hero">
     <div class="hero-text">
-      <div class="eyebrow">205 / 55 R 16 &nbsp;·&nbsp; {{town}}</div>
-      <h1>Räder in guten Händen.</h1>
+      <h1><span class="eyebrow">{{headline}} in {{place}}</span> Räder in guten Händen.</h1>
       <p class="lead">{{tagline}}</p>
       <div class="hero-actions">
         <a href="#termin" class="btn btn-primary">Termin wählen</a>

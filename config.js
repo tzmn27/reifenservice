@@ -23,6 +23,8 @@ module.exports = {
       'Mo–Fr 16:30–22:00',
       'Sa 09:00–13:00',
     ],
+    // Wichtigste Leistungen: steht vor dem Ort im Seitentitel (Google) und über der großen Überschrift
+    headline: 'Reifenwechsel & Reifenmontage',
     // Ein Satz unter der großen Überschrift
     tagline: "Platt? Wir machen's glatt!",
   },
@@ -52,7 +54,7 @@ module.exports = {
       included: ['Reifen abziehen', 'Reifen aufziehen', 'Räder wuchten', 'Neue Gummiventile'],
     },
     { name: 'Altreifenentsorgung', short: 'Entsorgung', description: 'Wir entsorgen deine alten Reifen. Ein Satz mit 4 Reifen kostet 20,00 €.', price: '5,00 € pro Reifen' },
-    { name: 'Räderwechsel', description: 'Komplette Räder tauschen, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.', price: 'auf Anfrage' },
+    { name: 'Räderwechsel', description: 'Reifenwechsel zur neuen Saison: Wir tauschen komplette Räder, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.', price: 'auf Anfrage' },
     { name: 'Einlagerung', description: 'Wir lagern deine Räder bis zur nächsten Saison.', price: 'auf Anfrage' },
     { name: 'Reifenreparatur', short: 'Reparatur', description: 'Loch im Reifen? Wir sehen ihn uns an und flicken ihn, wenn es sicher möglich ist.', price: 'auf Anfrage' },
     { name: 'Neureifen / Beratung', short: 'Neureifen', description: 'Beratung zu Größe, Marke und Saison.', price: 'auf Anfrage' },
