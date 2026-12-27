@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutzerklärung – {{name}}</title>
+<meta name="description" content="Wie {{name}} mit personenbezogenen Daten umgeht.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"></span>{{name}}</a>
+    <a href="/" class="back-link">Zur Startseite</a>
+  </div>
+</header>
+
+<main class="wrap legal">
+  <h1>Datenschutz&shy;erklärung</h1>
+  <p>Stand: Dezember 2026</p>
+
+  <h2>1. Wer ist verantwortlich?</h2>
+  <address>{{owner}}, {{name}}<br>{{street}}<br>{{zipCity}}<br>Telefon: <a href="tel:{{phoneLink}}">{{phone}}</a><br>E-Mail: <a href="mailto:{{email}}">{{email}}</a></address>
+
+  <h2>2. Das Wichtigste in Kürze</h2>
+  <ul>
+    <li>Wir speichern nur, was du uns bei der Terminbuchung oder einer Anfrage gibst.</li>
+    <li>Online gebuchte Termine löschen wir {{retentionDays}} Tage nach dem Termin automatisch.</li>
+    <li>Wir nutzen keine Werbung, keine Besucherstatistik und keine Schriften oder Karten von fremden Servern.</li>
+  </ul>
+
+  <h2>3. Aufruf der Webseite</h2>
+  <p>Damit die Seite angezeigt werden kann, werden technisch notwendige Daten übertragen, vor allem deine IP-Adresse, die Uhrzeit, die aufgerufene Adresse und Angaben zu deinem Browser.</p>
+  <p>Unser eigener Server legt darüber kein Besucherprotokoll an. Schickst du eine Buchung ab, halten wir deine IP-Adresse für etwa eine Stunde im Arbeitsspeicher, um massenhafte Spam-Buchungen zu verhindern. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren und funktionierenden Webseite (Art. 6 Abs. 1 Buchst. f DSGVO).</p>
+  <p>Der Server steht in Deutschland. Er wird in unserem Auftrag technisch betreut.</p>
+
+  <h2>4. Cloudflare</h2>
+  <p>Alle Aufrufe laufen über Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Cloudflare schützt die Seite vor Angriffen und stellt die verschlüsselte Verbindung her. Dabei verarbeitet Cloudflare deine IP-Adresse und die übertragenen Inhalte, auch die Angaben aus dem Buchungsformular.</p>
+  <p>Cloudflare kann dafür technisch notwendige Cookies setzen, zum Beispiel <code>__cf_bm</code> zur Erkennung automatisierter Zugriffe. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+  <p>Rechtsgrundlage ist unser berechtigtes Interesse an Schutz und Erreichbarkeit der Seite (Art. 6 Abs. 1 Buchst. f DSGVO). Daten können dabei in die USA gelangen. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert, ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Mehr dazu in der <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Datenschutzerklärung von Cloudflare</a>.</p>
+
+  <h2>5. Online-Terminbuchung</h2>
+  <p>Bei einer Buchung speichern wir deinen Namen, deine Telefonnummer oder E-Mail-Adresse, die gewählte Leistung, den Termin, den Zeitpunkt der Buchung und, falls angegeben, dein Kennzeichen. Das Kennzeichen ist freiwillig. Ohne Namen und Kontaktmöglichkeit können wir keinen Online-Termin vergeben. Du kannst uns dann stattdessen anrufen.</p>
+  <p>Wir nutzen die Angaben nur, um den Termin zu planen, durchzuführen und dich bei Rückfragen zu erreichen. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO (Vertrag und Vorbereitung eines Vertrags).</p>
+  <p>Die Buchung wird {{retentionDays}} Tage nach dem Termin automatisch gelöscht. In unseren Sicherungskopien ist sie danach noch bis zu {{backupDays}} Tage enthalten. Gesetzliche Aufbewahrungspflichten, etwa für Rechnungen, bleiben davon unberührt.</p>
+
+  <h2>6. Telefon und E-Mail</h2>
+  <p>Rufst du uns an oder schreibst du uns, verarbeiten wir deine Angaben, um dein Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, bei allgemeinen Anfragen unser berechtigtes Interesse an der Beantwortung (Buchst. f). Wir löschen die Nachrichten, wenn sie nicht mehr gebraucht werden und keine gesetzlichen Aufbewahrungspflichten bestehen.</p>
+  <p>Unser E-Mail-Postfach liegt bei Gmail, einem Dienst der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Dabei können Daten auch in die USA zur Google LLC gelangen. Mehr dazu in der <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener">Datenschutzerklärung von Google</a>.</p>
+{{{whatsappPrivacy}}}
+  <h2>{{sectionReviews}}. Kundenbewertungen und Link zu Google</h2>
+  <p>Auf der Startseite zeigen wir ausgewählte Bewertungen aus unserem öffentlichen Google-Profil, bei Personen mit abgekürztem Nachnamen. Rechtsgrundlage ist unser berechtigtes Interesse, unsere Arbeit vorzustellen (Art. 6 Abs. 1 Buchst. f DSGVO). Möchtest du deine Bewertung hier nicht sehen, sag uns Bescheid, dann entfernen wir sie.</p>
+  <p>Die Bewertungen liegen auf unserem eigenen Server. Erst wenn du auf den Link zu Google klickst, werden Daten an Google übertragen.</p>
+
+  <h2>{{sectionRights}}. Deine Rechte</h2>
+  <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine Nachricht an die oben genannten Kontaktdaten genügt.</p>
+  <p class="legal-box"><strong>Widerspruchsrecht (Art. 21 DSGVO):</strong> Verarbeiten wir Daten auf Grundlage unseres berechtigten Interesses, kannst du dem jederzeit aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben.</p>
+  <p>Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren. Für uns zuständig ist der Hessische Beauftragte für Datenschutz und Informationsfreiheit, Postfach 3163, 65021 Wiesbaden, Telefon 0611 1408-0, <a href="https://datenschutz.hessen.de/" target="_blank" rel="noopener">datenschutz.hessen.de</a>.</p>
+  <p>Eine automatisierte Entscheidungsfindung oder ein Profiling findet nicht statt.</p>
+</main>
+
+<footer class="wrap site-footer">
+  <div class="footer-inner">
+    <div class="logo footer-logo">{{name}}</div>
+    <div><a href="impressum.html">Impressum</a><br><a href="datenschutz.html">Datenschutz</a></div>
+  </div>
+</footer>
+</body>
+</html>

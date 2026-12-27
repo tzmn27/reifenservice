@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impressum – {{name}}</title>
+<meta name="description" content="Impressum von {{name}} in {{town}}.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"></span>{{name}}</a>
+    <a href="/" class="back-link">Zur Startseite</a>
+  </div>
+</header>
+
+<main class="wrap legal">
+  <h1>Impressum</h1>
+  <p>Angaben gemäß § 5 DDG</p>
+
+  <h2>Betreiber</h2>
+  <address>{{owner}}<br>{{name}}<br>{{street}}<br>{{zipCity}}</address>
+
+  <h2>Kontakt</h2>
+  <p>Telefon: <a href="tel:{{phoneLink}}">{{phone}}</a><br>E-Mail: <a href="mailto:{{email}}">{{email}}</a></p>
+  {{{legalExtra}}}
+</main>
+
+<footer class="wrap site-footer">
+  <div class="footer-inner">
+    <div class="logo footer-logo">{{name}}</div>
+    <div><a href="impressum.html">Impressum</a><br><a href="datenschutz.html">Datenschutz</a></div>
+  </div>
+</footer>
+</body>
+</html>

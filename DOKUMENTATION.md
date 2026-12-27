@@ -136,7 +136,7 @@ Die Besucher-IP kommt aus `CF-Connecting-IP`. `X-Forwarded-For` ist hinter Cloud
 
 ## 8. Daten und Datenschutz
 
-Grundlage für die Datenschutzerklärung:
+Grundlage für die Datenschutzerklärung (`public/datenschutz.html`). Ändert sich hier etwas, auch dort anpassen:
 
 - **Gespeichert je Buchung:** Name, Telefon oder E-Mail, Kennzeichen (freiwillig), Leistung, Termin, Status, Buchungszeitpunkt.
 - **Löschung:** automatisch 90 Tage nach dem Termin, in den Sicherungen bis zu 14 Tage später.
@@ -183,7 +183,10 @@ Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
 
 Vor dem Livegang:
 
-- [ ] Impressum und Datenschutzerklärung (Links im Fuß der Seite führen ins Leere)
+- [ ] Impressum: Eduard fragen, ob es eine Umsatzsteuer-ID oder Wirtschafts-ID gibt und ob er bei der Handwerkskammer eingetragen ist. Dann `vatId`, `chamber`, `profession` in `config.js` ausfüllen
+- [ ] Impressum und Datenschutzerklärung von Eduard bestätigen und möglichst rechtlich prüfen lassen
+- [ ] Auftragsverarbeitungsvertrag zwischen Eduard und dem Betreiber des Homeservers
+- [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und Hetzner ergänzen
 - [ ] `config.js`: Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“)
 - [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
 - [ ] Mailversand über Hetzner einrichten und mit echtem Postfach testen
@@ -223,4 +226,5 @@ Später:
 | 27.12.2026 | Preisliste, Bewertungen, Kontaktbereich mit WhatsApp, neue Leistungen und Öffnungszeiten | `45b5e21` |
 | 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | `e1429f3` |
 | 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | `a02b697` |
-| 27.12.2026 | Kennung an CSS- und JS-Adressen gegen veraltete Zwischenspeicher | dieser Commit |
+| 27.12.2026 | Kennung an CSS- und JS-Adressen gegen veraltete Zwischenspeicher | `424f3a2` |
+| 27.12.2026 | Impressum und Datenschutzerklärung, keine Mailadressen mehr im Protokoll | dieser Commit |

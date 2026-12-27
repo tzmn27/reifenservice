@@ -285,6 +285,11 @@ const B = CFG.business;
 const R = CFG.reviews;
 const TEMPLATE_VALUES = {
   name: B.name,
+  owner: B.owner,
+  retentionDays: CFG.retentionDays,
+  backupDays: CFG.backupDays,
+  sectionReviews: B.whatsapp ? 8 : 7,
+  sectionRights: B.whatsapp ? 9 : 8,
   town: B.town,
   street: B.street,
   zipCity: B.zipCity,
@@ -311,6 +316,20 @@ function serviceDetails(s) {
   return tables + included;
 }
 const TEMPLATE_HTML = {
+  // Impressum: Angaben, die nur erscheinen, wenn sie in config.js stehen
+  legalExtra: [
+    B.vatId && `<h2>Umsatzsteuer-ID oder Wirtschafts-ID</h2>\n  <p>${esc(B.vatId)}</p>`,
+    (B.chamber || B.profession) && '<h2>Berufsrechtliche Angaben</h2>\n  <p>' + [
+      B.chamber && `Zuständige Kammer: ${esc(B.chamber)}`,
+      B.profession && `Berufsbezeichnung: ${esc(B.profession)}`,
+      'Berufsrechtliche Regelung: Handwerksordnung, abrufbar unter <a href="https://www.gesetze-im-internet.de/hwo/" target="_blank" rel="noopener">gesetze-im-internet.de/hwo</a>',
+    ].filter(Boolean).join('<br>') + '</p>',
+  ].filter(Boolean).join('\n  '),
+  whatsappPrivacy: B.whatsapp ? `
+  <h2>7. WhatsApp</h2>
+  <p>Der WhatsApp-Knopf ist ein einfacher Link. Erst wenn du ihn anklickst, werden Daten an WhatsApp übertragen. Anbieter ist die WhatsApp Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Irland. WhatsApp erhält dabei unter anderem deine Telefonnummer und Angaben zur Nutzung, auch eine Übermittlung in die USA ist möglich.</p>
+  <p>Schreibst du uns, nutzen wir deine Nummer und deine Nachricht, um dein Anliegen zu bearbeiten (Art. 6 Abs. 1 Buchst. b oder f DSGVO). WhatsApp ist freiwillig, du erreichst uns genauso per Telefon oder E-Mail. Mehr dazu in der <a href="https://www.whatsapp.com/legal/privacy-policy-eea" target="_blank" rel="noopener">Datenschutzerklärung von WhatsApp</a>.</p>
+` : '',
   hours: B.hours.map(esc).join('<br>'),
   ticker: CFG.services.map(s => `<span>${esc(s.short || s.name)}</span>`).join(''),
   serviceList: CFG.services.map((s, i) =>

@@ -145,15 +145,15 @@ const RETRY_MS = [60_000, 5 * 60_000, 30 * 60_000];
 function sendMail(msg, label = 'Mail') {
   const to = msg.to.filter(isEmail);
   if (!to.length) return;
-  if (!enabled()) { console.log(`[${label}] Mailversand nicht eingerichtet – an ${to.join(', ')}: ${msg.subject}`); return; }
+  if (!enabled()) { console.log(`[${label}] Mailversand nicht eingerichtet`); return; }
   const data = buildMessage({ ...msg, to });
   const attempt = n => smtpSend({ from: SMTP.from, to, data })
-    .then(() => console.log(`[${label}] gesendet an ${to.join(', ')}`))
+    .then(() => console.log(`[${label}] gesendet`))
     .catch(err => {
       if (n < RETRY_MS.length) {
         console.warn(`[${label}] Fehler (${err.message || err.code || err}) – neuer Versuch in ${RETRY_MS[n] / 60_000} min`);
         setTimeout(() => attempt(n + 1), RETRY_MS[n]).unref();
-      } else console.error(`[${label}] endgültig fehlgeschlagen an ${to.join(', ')}: ${err.message || err.code || err}`);
+      } else console.error(`[${label}] endgültig fehlgeschlagen: ${err.message || err.code || err}`);
     });
   attempt(0);
 }

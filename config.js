@@ -6,6 +6,11 @@ module.exports = {
 
   // ---------- Betriebsdaten ----------
   business: {
+    owner: 'Eduard März',                  // Betreiber mit vollem Namen, für Impressum und Datenschutzerklärung
+    // Nur falls vorhanden, sonst leer lassen. Erscheint im Impressum:
+    vatId: '',                             // Umsatzsteuer-ID (DE…) oder Wirtschafts-ID, nicht die Steuernummer
+    chamber: '',                           // zuständige Handwerkskammer
+    profession: '',                        // Berufsbezeichnung und Staat, der sie verliehen hat
     name: 'E.M Reifenservice',                 // Logo, Seitentitel, Fußzeile, Mails
     town: 'Weitershain',                         // Ort in Überschrift und Seitentitel
     street: 'Sonnenstraße 6',

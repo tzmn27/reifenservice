@@ -270,3 +270,14 @@ h1, h2, h3 { margin: 0; }
   .s-details { padding-left: 0; }
   .review-list li { flex-basis: 100%; padding: 22px; }
 }
+
+/* Impressum und Datenschutzerklärung */
+.back-link { font-size: 15px; font-weight: 500; }
+.legal { max-width: 840px; padding-top: 48px; line-height: 1.65; color: var(--muted); overflow-wrap: break-word; }
+.legal h1 { font-family: var(--cond); font-size: clamp(42px, 7vw, 64px); line-height: 1; text-transform: uppercase; color: var(--text); margin-bottom: 20px; }
+.legal h2 { font-family: var(--cond); font-size: 28px; font-weight: 600; color: var(--text); margin: 44px 0 12px; }
+.legal p, .legal ul { margin: 0 0 14px; }
+.legal ul { padding-left: 20px; }
+.legal address { font-style: normal; }
+.legal a { color: var(--text); text-decoration: underline; }
+.legal-box { border: 1px solid var(--accent); padding: 16px 20px; color: var(--text); }
