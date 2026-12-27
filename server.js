@@ -11,6 +11,7 @@ const CFG = require('./config');
 const SERVICE_NAMES = CFG.services.map(s => s.name);
 const emails = require('./emails');
 const mailer = require('./mailer');
+const { runBackup } = require('./backup');
 
 const PORT = Number(process.env.PORT) || 5173;
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
@@ -147,6 +148,7 @@ function rateLimited(ip, max = CFG.maxBookingsPerHour, windowMs = 3_600_000) {
 setInterval(() => {   // abgelaufene Einträge entfernen, damit die Liste nicht wächst
   const now = Date.now();
   for (const [ip, list] of hits) if (list.every(t => now - t >= 3_600_000)) hits.delete(ip);
+  for (const [ip, list] of loginFails) if (list.every(t => now - t >= LOGIN_WINDOW_MS)) loginFails.delete(ip);
 }, 600_000).unref();
 
 function isAdmin(req) {
@@ -158,6 +160,26 @@ function isAdmin(req) {
   const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
   return eq(user, ADMIN_USER) & eq(pass, ADMIN_PASSWORD);
 }
+
+// Nach zu vielen falschen Passwörtern ist die Anmeldung für diese IP gesperrt, auch mit richtigem Passwort.
+const LOGIN_MAX_FAILS = 10, LOGIN_WINDOW_MS = 15 * 60_000;
+const loginFails = new Map();
+function requireAdmin(req, res) {
+  const ip = clientIp(req), now = Date.now();
+  const fails = (loginFails.get(ip) || []).filter(t => now - t < LOGIN_WINDOW_MS);
+  if (fails.length >= LOGIN_MAX_FAILS) {
+    const wait = Math.ceil((fails[0] + LOGIN_WINDOW_MS - now) / 1000);
+    send(res, 429, `Zu viele falsche Anmeldungen. Bitte in ${Math.ceil(wait / 60)} Minuten erneut versuchen.`, 'text/plain; charset=utf-8', { 'Retry-After': String(wait) });
+    return false;
+  }
+  if (isAdmin(req)) { loginFails.delete(ip); return true; }
+  if (req.headers.authorization) {       // der erste Aufruf ohne Zugangsdaten zählt nicht als Versuch
+    fails.push(now); loginFails.set(ip, fails);
+    if (fails.length === LOGIN_MAX_FAILS) console.warn('[Admin] Anmeldung nach zu vielen falschen Passwörtern vorübergehend gesperrt');
+  }
+  askAuth(res);
+  return false;
+}
 const askAuth = res => send(res, 401, 'Anmeldung erforderlich', 'text/plain; charset=utf-8', { 'WWW-Authenticate': 'Basic realm="Reifenservice Admin", charset="UTF-8"' });
 
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
@@ -167,7 +189,7 @@ async function handleApi(req, res, url) {
   // Öffentliche Konfiguration
   if (req.method === 'GET' && url.pathname === '/api/config') {
     const win = bookingWindow();
-    return send(res, 200, { services: SERVICE_NAMES, timesByDay: CFG.timesByDay, from: win.from, to: win.to });
+    return send(res, 200, { services: SERVICE_NAMES, descriptions: CFG.services.map(s => s.description || ''), timesByDay: CFG.timesByDay, from: win.from, to: win.to });
   }
 
   // Freie Uhrzeiten eines Monats
@@ -215,7 +237,7 @@ async function handleApi(req, res, url) {
 
   // ----- Admin -----
   if (url.pathname.startsWith('/api/admin/')) {
-    if (!isAdmin(req)) return askAuth(res);
+    if (!requireAdmin(req, res)) return;
 
     if (req.method === 'GET' && url.pathname === '/api/admin/bookings') {
       const from = url.searchParams.get('from');
@@ -236,12 +258,13 @@ async function handleApi(req, res, url) {
   return send(res, 404, { error: 'Nicht gefunden.' });
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
 // ---------- Platzhalter in HTML-Seiten ----------
 // {{schlüssel}} wird mit maskiertem Text ersetzt, {{{schlüssel}}} mit fertigem HTML.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const B = CFG.business;
+const P = CFG.prices, R = CFG.reviews;
 const TEMPLATE_VALUES = {
   name: B.name,
   town: B.town,
@@ -252,6 +275,11 @@ const TEMPLATE_VALUES = {
   email: B.email,
   tagline: B.tagline,
   metaServices: SERVICE_NAMES.join(', '),
+  pricesFrom: P.validFrom,
+  reviewsUrl: R.url,
+  reviewsRating: R.rating,
+  reviewsCount: R.count,
+  reviewsAsOf: R.asOf,
 };
 const TEMPLATE_HTML = {
   hours: B.hours.map(esc).join('<br>'),
@@ -259,6 +287,19 @@ const TEMPLATE_HTML = {
   serviceList: CFG.services.map((s, i) =>
     `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="s-name">${esc(s.name)}</span>` +
     `<span class="s-desc">${esc(s.description || '')}</span><span class="s-price">${esc(s.price || '')}</span></li>`).join('\n      '),
+  priceTables: P.tables.map(t =>
+    `<table class="price-table"><caption>${esc(t.title)}</caption>` +
+    '<thead><tr><th scope="col">Reifengröße</th><th scope="col">Pro Reifen</th><th scope="col">Pro Satz (4)</th></tr></thead>' +
+    `<tbody>${t.rows.map(([size, one, set]) => `<tr><th scope="row">${esc(size)}</th><td>${esc(one)}</td><td>${esc(set)}</td></tr>`).join('')}</tbody></table>`).join('\n      '),
+  priceIncluded: P.included.map(x => `<li>${esc(x)}</li>`).join(''),
+  reviewList: R.items.map(r =>
+    `<li><blockquote>„${esc(r.text)}“</blockquote><p class="review-name">${esc(r.name)}</p></li>`).join('\n      '),
+  photoList: R.photos.length
+    ? `<ul class="photo-list">${R.photos.map(p => `<li><img src="/bilder/${encodeURIComponent(p.file)}" alt="${esc(p.alt)}" loading="lazy"></li>`).join('')}</ul>`
+    : '',
+  whatsapp: B.whatsapp
+    ? `<a class="contact-card" href="https://wa.me/${esc(B.whatsapp)}" target="_blank" rel="noopener"><span class="label">WhatsApp</span><strong>Nachricht schreiben</strong></a>`
+    : '',
 };
 function renderHtml(html) {
   return html
@@ -285,7 +326,7 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!ADMIN_PASSWORD) return send(res, 503, 'Admin ist deaktiviert: ADMIN_PASSWORD in .env setzen.', 'text/plain; charset=utf-8');
-      if (!isAdmin(req)) return askAuth(res);
+      if (!requireAdmin(req, res)) return;
       return serveFile(res, path.join(__dirname, 'admin', 'index.html'));
     }
 
@@ -310,6 +351,14 @@ function purgeOld() {
 }
 purgeOld();
 setInterval(purgeOld, 24 * 3_600_000).unref();
+
+// Tägliche Sicherung: stündlich prüfen, ob die von heute noch fehlt (holt Ausfälle nach)
+const backup = () => runBackup({
+  db, date: nowLocal().date, keep: CFG.backupDays,
+  localDir: path.join(DATA_DIR, 'backups'), extraDir: process.env.BACKUP_DIR || '',
+});
+backup();
+setInterval(backup, 3_600_000).unref();
 
 server.listen(PORT, () => {
   console.log(`Reifenservice läuft auf http://localhost:${PORT}`);

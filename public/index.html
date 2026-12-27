@@ -17,8 +17,9 @@
     </button>
     <nav id="nav" class="nav">
       <a href="#leistungen">Leistungen</a>
+      <a href="#preise">Preise</a>
       <a href="#ablauf">Ablauf</a>
-      <a href="#termin">Termin</a>
+      <a href="#bewertungen">Bewertungen</a>
       <a href="#kontakt">Kontakt</a>
       <a href="#termin" class="btn btn-primary btn-sm">Termin buchen</a>
     </nav>
@@ -64,6 +65,21 @@
     </ul>
   </section>
 
+  <!-- Preise -->
+  <section id="preise" class="wrap section split">
+    <div class="split-head">
+      <h2>Preise</h2>
+      <p class="note">Gültig ab {{pricesFrom}}</p>
+    </div>
+    <div class="prices">
+      {{{priceTables}}}
+      <div class="included">
+        <h3>Im Montagepreis enthalten</h3>
+        <ul>{{{priceIncluded}}}</ul>
+      </div>
+    </div>
+  </section>
+
   <!-- Ablauf -->
   <section id="ablauf" class="wrap section split">
     <h2>So läuft's</h2>
@@ -74,6 +90,22 @@
     </ol>
   </section>
 
+  <!-- Bewertungen -->
+  <section id="bewertungen" class="wrap section split">
+    <div class="split-head">
+      <h2>Das sagen Kunden</h2>
+      <p class="rating"><strong>{{reviewsRating}}</strong> von 5 Sternen<br>{{reviewsCount}} Bewertungen bei Google</p>
+      <a href="{{reviewsUrl}}" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Alle bei Google lesen</a>
+    </div>
+    <div class="reviews">
+      <ul class="review-list">
+      {{{reviewList}}}
+      </ul>
+      {{{photoList}}}
+      <p class="note">Quelle: Google Maps, Stand {{reviewsAsOf}}. Google überprüft Bewertungen nicht.</p>
+    </div>
+  </section>
+
   <!-- Termin -->
   <section id="termin" class="wrap section">
     <h2>Termin buchen</h2>
@@ -82,6 +114,7 @@
         <fieldset>
           <legend class="label">1 · Leistung</legend>
           <div class="chips" id="services"></div>
+          <p class="service-info" id="service-info" aria-live="polite"></p>
         </fieldset>
 
         <fieldset>
@@ -131,9 +164,23 @@
       </div>
     </div>
   </section>
+
+  <!-- Kontakt -->
+  <section id="kontakt" class="wrap section">
+    <h2>Kontakt &amp; Termin</h2>
+    <div class="contact-cards">
+      <a class="contact-card" href="tel:{{phoneLink}}"><span class="label">Telefon</span><strong>{{phone}}</strong></a>
+      {{{whatsapp}}}
+      <a class="contact-card" href="#termin"><span class="label">Online</span><strong>Termin buchen</strong></a>
+    </div>
+    <div class="contact-info">
+      <div><h3 class="label">Öffnungszeiten</h3>{{{hours}}}</div>
+      <div><h3 class="label">Adresse</h3><address>{{street}}<br>{{zipCity}}</address></div>
+    </div>
+  </section>
 </main>
 
-<footer id="kontakt" class="wrap site-footer">
+<footer class="wrap site-footer">
   <div class="footer-inner">
     <div class="logo footer-logo">{{name}}</div>
     <address>{{street}}<br>{{zipCity}}</address>

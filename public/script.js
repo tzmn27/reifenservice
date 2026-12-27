@@ -71,6 +71,7 @@ async function loadMonth() {
 function renderServices() {
   $services.replaceChildren(...state.cfg.services.map((s, i) =>
     optButton(s, i === state.svc, false, () => { state.svc = i; render(); })));
+  el('service-info').textContent = state.cfg.descriptions[state.svc];
 }
 
 function renderCalendar() {

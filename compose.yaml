@@ -7,10 +7,12 @@ services:
     env_file: .env
     environment:
       PORT: "5173"
+      BACKUP_DIR: /app/backups-extra
     ports:
       - "5173:5173"
     volumes:
       - ./data:/app/data      # Datenbank bleibt bei Updates erhalten
+      - ${BACKUP_HOST_DIR:-./data/backups-extra}:/app/backups-extra   # Kopie der Sicherungen, am besten auf einer zweiten Festplatte
 
   # Cloudflare Tunnel: startet nur mit COMPOSE_PROFILES=tunnel in .env
   # Ziel im Cloudflare-Dashboard: http://reifenservice:5173
