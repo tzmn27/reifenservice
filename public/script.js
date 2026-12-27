@@ -10,6 +10,46 @@ nav.addEventListener('click', e => {
   if (e.target.tagName === 'A') { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }
 });
 
+// ---------- Drehendes Rad ----------
+// Dreht beim Laden und beim Scrollen schneller und läuft dann aus. Ohne Animation (reduzierte Bewegung) passiert nichts.
+const spin = document.getElementById('wheel').getAnimations()[0];
+if (spin) {
+  let boost = 12, lastY = scrollY, last = performance.now(), running = true;
+  const tick = now => {
+    boost *= Math.exp(-(now - last) / 500);
+    last = now;
+    if (boost < .05) { boost = 0; running = false; }
+    spin.playbackRate = 1 + boost;
+    if (running) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  addEventListener('scroll', () => {
+    boost = Math.min(12, boost + Math.abs(scrollY - lastY) / 40);
+    lastY = scrollY;
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+  }, { passive: true });
+}
+
+// ---------- Bewertungskarussell ----------
+// Wischen und Scrollen übernimmt der Browser (scroll-snap), hier nur die Pfeile.
+const reviews = document.getElementById('review-list');
+const reviewPrev = document.getElementById('review-prev'), reviewNext = document.getElementById('review-next');
+function updateReviewNav() {
+  const max = reviews.scrollWidth - reviews.clientWidth;
+  document.getElementById('review-nav').hidden = max <= 1;
+  reviews.tabIndex = max <= 1 ? -1 : 0;
+  reviewPrev.disabled = reviews.scrollLeft <= 1;
+  reviewNext.disabled = reviews.scrollLeft >= max - 1;
+}
+function moveReviews(dir) {
+  const [a, b] = reviews.children;
+  reviews.scrollBy({ left: dir * (b ? b.offsetLeft - a.offsetLeft : reviews.clientWidth) });
+}
+reviewPrev.addEventListener('click', () => moveReviews(-1));
+reviewNext.addEventListener('click', () => moveReviews(1));
+reviews.addEventListener('scroll', updateReviewNav, { passive: true });
+new ResizeObserver(updateReviewNav).observe(reviews);
+
 // ---------- Terminbuchung ----------
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const DAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];

@@ -71,7 +71,8 @@ async function load() {
   $list.setAttribute('aria-busy', 'true');
   try {
     const res = await fetch(`/api/admin/bookings?from=${encodeURIComponent($from.value)}`);
-    if (!res.ok) throw new Error(res.status === 401 ? 'Nicht angemeldet. Seite neu laden.' : 'Laden fehlgeschlagen.');
+    if (res.status === 401) return location.replace('/admin');   // Sitzung abgelaufen → Anmeldeseite
+    if (!res.ok) throw new Error('Laden fehlgeschlagen.');
     bookings = (await res.json()).bookings;
     render();
   } catch (e) {
@@ -83,10 +84,16 @@ async function load() {
 async function cancel(b) {
   if (!confirm(`Termin ${b.ref} von ${b.name} am ${dayTitle(b.date)} um ${b.time} Uhr stornieren?`)) return;
   const res = await fetch(`/api/admin/bookings/${b.id}/cancel`, { method: 'POST' });
+  if (res.status === 401) return location.replace('/admin');
   if (!res.ok) alert('Stornieren fehlgeschlagen.');
   load();
 }
 
+document.getElementById('logout').addEventListener('click', async () => {
+  const res = await fetch('/api/admin/logout', { method: 'POST' }).catch(() => null);
+  if (!res || (!res.ok && res.status !== 401)) return alert('Abmelden fehlgeschlagen.');
+  location.replace('/admin');
+});
 $from.addEventListener('change', load);
 $cancelled.addEventListener('change', render);
 document.getElementById('reload').addEventListener('click', load);

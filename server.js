@@ -149,38 +149,54 @@ setInterval(() => {   // abgelaufene Einträge entfernen, damit die Liste nicht 
   const now = Date.now();
   for (const [ip, list] of hits) if (list.every(t => now - t >= 3_600_000)) hits.delete(ip);
   for (const [ip, list] of loginFails) if (list.every(t => now - t >= LOGIN_WINDOW_MS)) loginFails.delete(ip);
+  for (const [key, end] of sessions) if (end <= now) sessions.delete(key);
 }, 600_000).unref();
 
-function isAdmin(req) {
-  if (!ADMIN_PASSWORD) return false;
-  const h = req.headers.authorization || '';
-  if (!h.startsWith('Basic ')) return false;
-  const [user, ...rest] = Buffer.from(h.slice(6), 'base64').toString('utf8').split(':');
-  const pass = rest.join(':');
-  const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-  return eq(user, ADMIN_USER) & eq(pass, ADMIN_PASSWORD);
+// ---------- Admin-Anmeldung ----------
+// Nach der Anmeldung steht eine Zufalls-ID im Cookie. Sitzungen liegen nur im Arbeitsspeicher: Ein Neustart meldet ab.
+const SESSION_COOKIE = 'admin_session', SESSION_MS = 12 * 3_600_000;
+const sessions = new Map();   // Hash der ID → Ablaufzeit
+const sha256 = v => crypto.createHash('sha256').update(v).digest();
+const sessionKey = req => {
+  const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([\\w-]+)`));
+  return m ? sha256(m[1]).toString('hex') : '';
+};
+const isAdmin = req => (sessions.get(sessionKey(req)) || 0) > Date.now();
+
+// Über HTTPS (Cloudflare) nur verschlüsselt senden. Im Heimnetz läuft die Seite ohne HTTPS, dort ginge das Cookie sonst verloren.
+function sessionCookie(req, value, maxAge) {
+  const https = TRUST_PROXY !== '0' && req.headers['x-forwarded-proto'] === 'https';
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${https ? '; Secure' : ''}`;
 }
 
 // Nach zu vielen falschen Passwörtern ist die Anmeldung für diese IP gesperrt, auch mit richtigem Passwort.
 const LOGIN_MAX_FAILS = 10, LOGIN_WINDOW_MS = 15 * 60_000;
 const loginFails = new Map();
-function requireAdmin(req, res) {
+async function login(req, res) {
+  if (!ADMIN_PASSWORD) return send(res, 503, { error: 'Admin ist deaktiviert.' });
+  if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'JSON erwartet.' });
+  const b = await readJson(req);
   const ip = clientIp(req), now = Date.now();
   const fails = (loginFails.get(ip) || []).filter(t => now - t < LOGIN_WINDOW_MS);
   if (fails.length >= LOGIN_MAX_FAILS) {
-    const wait = Math.ceil((fails[0] + LOGIN_WINDOW_MS - now) / 1000);
-    send(res, 429, `Zu viele falsche Anmeldungen. Bitte in ${Math.ceil(wait / 60)} Minuten erneut versuchen.`, 'text/plain; charset=utf-8', { 'Retry-After': String(wait) });
-    return false;
+    const wait = Math.ceil((fails[0] + LOGIN_WINDOW_MS - now) / 1000), min = Math.ceil(wait / 60);
+    return send(res, 429, { error: `Zu viele falsche Anmeldungen. Bitte in ${min} ${min === 1 ? 'Minute' : 'Minuten'} erneut versuchen.` }, undefined, { 'Retry-After': String(wait) });
   }
-  if (isAdmin(req)) { loginFails.delete(ip); return true; }
-  if (req.headers.authorization) {       // der erste Aufruf ohne Zugangsdaten zählt nicht als Versuch
+  const eq = (a, x) => crypto.timingSafeEqual(sha256(String(a ?? '')), sha256(x));
+  if (!(eq(b?.user, ADMIN_USER) & eq(b?.password, ADMIN_PASSWORD))) {
     fails.push(now); loginFails.set(ip, fails);
     if (fails.length === LOGIN_MAX_FAILS) console.warn('[Admin] Anmeldung nach zu vielen falschen Passwörtern vorübergehend gesperrt');
+    return send(res, 401, { error: 'Benutzer oder Passwort ist falsch.' });
   }
-  askAuth(res);
-  return false;
+  loginFails.delete(ip);
+  const id = crypto.randomBytes(32).toString('base64url');
+  sessions.set(sha256(id).toString('hex'), now + SESSION_MS);
+  return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req, id, SESSION_MS / 1000) });
 }
-const askAuth = res => send(res, 401, 'Anmeldung erforderlich', 'text/plain; charset=utf-8', { 'WWW-Authenticate': 'Basic realm="Reifenservice Admin", charset="UTF-8"' });
+function logout(req, res) {
+  sessions.delete(sessionKey(req));
+  return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req, '', 0) });
+}
 
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
@@ -237,7 +253,9 @@ async function handleApi(req, res, url) {
 
   // ----- Admin -----
   if (url.pathname.startsWith('/api/admin/')) {
-    if (!requireAdmin(req, res)) return;
+    if (req.method === 'POST' && url.pathname === '/api/admin/login') return login(req, res);
+    if (!isAdmin(req)) return send(res, 401, { error: 'Nicht angemeldet.' });
+    if (req.method === 'POST' && url.pathname === '/api/admin/logout') return logout(req, res);
 
     if (req.method === 'GET' && url.pathname === '/api/admin/bookings') {
       const from = url.searchParams.get('from');
@@ -264,7 +282,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 // {{schlüssel}} wird mit maskiertem Text ersetzt, {{{schlüssel}}} mit fertigem HTML.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const B = CFG.business;
-const P = CFG.prices, R = CFG.reviews;
+const R = CFG.reviews;
 const TEMPLATE_VALUES = {
   name: B.name,
   town: B.town,
@@ -275,23 +293,31 @@ const TEMPLATE_VALUES = {
   email: B.email,
   tagline: B.tagline,
   metaServices: SERVICE_NAMES.join(', '),
-  pricesFrom: P.validFrom,
+  pricesFrom: CFG.pricesValidFrom,
   reviewsUrl: R.url,
   reviewsRating: R.rating,
   reviewsCount: R.count,
   reviewsAsOf: R.asOf,
 };
+// Preistabellen und enthaltene Arbeiten einer Leistung
+function serviceDetails(s) {
+  const tables = (s.tables || []).map(t =>
+    `<table class="price-table"><caption>${esc(t.title)}</caption>` +
+    '<thead><tr><th scope="col">Reifengröße</th><th scope="col">Pro Reifen</th><th scope="col">Pro Satz (4)</th></tr></thead>' +
+    `<tbody>${t.rows.map(([size, one, set]) => `<tr><th scope="row">${esc(size)}</th><td>${esc(one)}</td><td>${esc(set)}</td></tr>`).join('')}</tbody></table>`).join('');
+  const included = s.included?.length
+    ? `<div class="included"><h3>Im Preis enthalten</h3><ul>${s.included.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+    : '';
+  return tables + included;
+}
 const TEMPLATE_HTML = {
   hours: B.hours.map(esc).join('<br>'),
   ticker: CFG.services.map(s => `<span>${esc(s.short || s.name)}</span>`).join(''),
   serviceList: CFG.services.map((s, i) =>
-    `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="s-name">${esc(s.name)}</span>` +
-    `<span class="s-desc">${esc(s.description || '')}</span><span class="s-price">${esc(s.price || '')}</span></li>`).join('\n      '),
-  priceTables: P.tables.map(t =>
-    `<table class="price-table"><caption>${esc(t.title)}</caption>` +
-    '<thead><tr><th scope="col">Reifengröße</th><th scope="col">Pro Reifen</th><th scope="col">Pro Satz (4)</th></tr></thead>' +
-    `<tbody>${t.rows.map(([size, one, set]) => `<tr><th scope="row">${esc(size)}</th><td>${esc(one)}</td><td>${esc(set)}</td></tr>`).join('')}</tbody></table>`).join('\n      '),
-  priceIncluded: P.included.map(x => `<li>${esc(x)}</li>`).join(''),
+    // Zugeklappt: Name und Preis. Aufgeklappt: Beschreibung, Preistabellen, enthaltene Arbeiten.
+    `<li><details><summary><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="s-name">${esc(s.name)}</span>` +
+    `<span class="s-price">${esc(s.price || '')}</span></summary>` +
+    `<div class="s-details"><p class="s-desc">${esc(s.description || '')}</p>${serviceDetails(s)}</div></details></li>`).join('\n      '),
   reviewList: R.items.map(r =>
     `<li><blockquote>„${esc(r.text)}“</blockquote><p class="review-name">${esc(r.name)}</p></li>`).join('\n      '),
   photoList: R.photos.length
@@ -326,8 +352,7 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!ADMIN_PASSWORD) return send(res, 503, 'Admin ist deaktiviert: ADMIN_PASSWORD in .env setzen.', 'text/plain; charset=utf-8');
-      if (!requireAdmin(req, res)) return;
-      return serveFile(res, path.join(__dirname, 'admin', 'index.html'));
+      return serveFile(res, path.join(__dirname, 'admin', isAdmin(req) ? 'index.html' : 'login.html'));
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Methode nicht erlaubt', 'text/plain; charset=utf-8');

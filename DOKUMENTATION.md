@@ -108,7 +108,7 @@ Node.js ohne fremde Pakete, Daten in SQLite (`node:sqlite`), Seite in einfachem 
 | Vorlauf / Zeitraum | mindestens 60 Minuten / aktueller Monat plus 3 |
 | Löschung alter Buchungen (`retentionDays`) | 90 Tage nach dem Termin |
 
-Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay`. Bei Änderungen beides anpassen. Jede Leistung in `services` ist auch buchbar. Die Preisliste (`prices`) und die Google-Bewertungen (`reviews`) werden von Hand gepflegt, es gibt keine Verbindung zu Google.
+Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay`. Bei Änderungen beides anpassen. Jede Leistung in `services` ist auch buchbar. Die Preise (in `services`) und die Google-Bewertungen (`reviews`) werden von Hand gepflegt, es gibt keine Verbindung zu Google.
 
 **Umgebungsvariablen** (`.env`, Vorlage `.env.example`):
 
@@ -126,7 +126,7 @@ Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay
 |---|---|
 | Heimnetz | keine offenen Ports am Router für dieses Projekt, Verbindung geht vom Server aus |
 | Zugang vor dem Livegang | Cloudflare Access |
-| `/admin` | Benutzer und Passwort, nach 10 falschen Versuchen 15 Minuten Sperre pro IP |
+| `/admin` | Anmeldeseite mit Benutzer und Passwort, Sitzung 12 Stunden (Neustart meldet ab), nach 10 falschen Versuchen 15 Minuten Sperre pro IP |
 | Spam | verstecktes Formularfeld, höchstens 5 Buchungen pro IP und Stunde |
 | Doppelbuchung | Prüfen und Eintragen in einer Datenbank-Transaktion |
 | Browser | Content-Security-Policy, keine Inhalte von fremden Servern |
@@ -142,7 +142,7 @@ Grundlage für die Datenschutzerklärung:
 - **Löschung:** automatisch 90 Tage nach dem Termin, in den Sicherungen bis zu 14 Tage später.
 - **Besucher-IP:** nur im Arbeitsspeicher für Spam-Limit und Anmeldesperre.
 - **Dienstleister:** Cloudflare (USA, entschlüsselt den Verkehr), Hetzner (Mail, sobald aktiv). Mit beiden wird ein Auftragsverarbeitungsvertrag gebraucht.
-- **Keine** Cookies oder Statistik durch die Webseite selbst, keine Google Fonts. Cloudflare Access setzt für die Anmeldung eigene Cookies.
+- **Keine** Cookies für Besucher und keine Statistik durch die Webseite selbst (nur `/admin` setzt nach der Anmeldung ein Sitzungs-Cookie), keine Google Fonts. Cloudflare Access setzt für die Anmeldung eigene Cookies.
 
 ## 9. Sicherung
 
@@ -218,5 +218,6 @@ Später:
 | 20.12.2026 | Domain, Cloudflare Tunnel, Access-Login, `www`-Umleitung | `0bcc628` |
 | 23.12.2026 | Schriften vom eigenen Server | `5a90e7b` |
 | 23.12.2026 | Terminzeiten pro Wochentag, eine Leistungsliste | `b45fd44` |
-| 23.12.2026 | Anmeldesperre, tägliche Sicherung, diese Dokumentation | dieser Commit |
-| 27.12.2026 | Preisliste, Bewertungen, Kontaktbereich mit WhatsApp, neue Leistungen und Öffnungszeiten | dieser Commit |
+| 23.12.2026 | Anmeldesperre, tägliche Sicherung, diese Dokumentation | `45b5e21` |
+| 27.12.2026 | Preisliste, Bewertungen, Kontaktbereich mit WhatsApp, neue Leistungen und Öffnungszeiten | `45b5e21` |
+| 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | dieser Commit |

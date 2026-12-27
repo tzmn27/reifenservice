@@ -16,8 +16,7 @@
       <span></span><span></span><span></span>
     </button>
     <nav id="nav" class="nav">
-      <a href="#leistungen">Leistungen</a>
-      <a href="#preise">Preise</a>
+      <a href="#leistungen">Leistungen &amp; Preise</a>
       <a href="#ablauf">Ablauf</a>
       <a href="#bewertungen">Bewertungen</a>
       <a href="#kontakt">Kontakt</a>
@@ -39,14 +38,40 @@
       </div>
     </div>
     <div class="hero-art">
-      <svg viewBox="0 0 400 400" role="img" aria-label="Illustration eines Reifens">
-        <circle cx="200" cy="200" r="184" fill="#1A1D20" stroke="#2D3135" stroke-width="2"/>
-        <circle class="tread" cx="200" cy="200" r="164" fill="none" stroke="#2D3135" stroke-width="30" stroke-dasharray="7 9"/>
-        <circle cx="200" cy="200" r="126" fill="#15181A" stroke="#4A4E52" stroke-width="2"/>
-        <circle cx="200" cy="200" r="104" fill="none" stroke="#ECEBE6" stroke-width="2"/>
-        <g stroke="#ECEBE6" stroke-width="2"><line x1="200" y1="200" x2="200" y2="96"/><line x1="200" y1="200" x2="299" y2="168"/><line x1="200" y1="200" x2="262" y2="284"/><line x1="200" y1="200" x2="138" y2="284"/><line x1="200" y1="200" x2="101" y2="168"/></g>
-        <circle cx="200" cy="200" r="30" fill="#111315" stroke="var(--accent)" stroke-width="3"/>
-        <circle cx="200" cy="200" r="8" fill="var(--accent)"/>
+      <!-- Felge nach dem Logo des Betriebs: 7 Y-Speichen, 5 Schraublöcher. #wheel dreht sich, Glanz und Umriss stehen still. -->
+      <svg viewBox="0 0 400 400" role="img" aria-label="Drehendes Rad mit der Felge aus dem Logo von {{name}}">
+        <defs>
+          <g id="rim-window">
+            <path d="M-25.6-111.1A114 114 0 0 1 25.6-111.1L17-72A17 17 0 0 1-17-72Z" fill="#111315" stroke="#111315" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M-19-105L-11.5-72A11.5 11.5 0 0 0 0-60.5" fill="none" stroke="#4A4E52" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <g id="rim-gap">
+            <path d="M-13.9-113.2A114 114 0 0 1 13.9-113.2L0-74Z" fill="#111315" stroke="#111315" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M-8-107L0-84" fill="none" stroke="#4A4E52" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <circle id="rim-bolt" cy="-34" r="6.5" fill="#111315"/>
+          <circle id="rim-dot" cy="-34" r="2" fill="#111315"/>
+          <linearGradient id="rim-shine" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+            <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".5"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(200 200)">
+          <circle r="184" fill="#1A1D20" stroke="#2D3135" stroke-width="2"/>
+          <g id="wheel" class="wheel">
+            <circle r="168" fill="none" stroke="#2D3135" stroke-width="26" stroke-dasharray="7 9"/>
+            <circle r="138" fill="#111315" stroke="#4A4E52" stroke-width="2"/>
+            <circle r="131" fill="#ECEBE6"/>
+            <circle r="124" fill="none" stroke="#111315" stroke-width="2"/>
+            <use href="#rim-window" transform="rotate(0)"/><use href="#rim-window" transform="rotate(51.43)"/><use href="#rim-window" transform="rotate(102.86)"/><use href="#rim-window" transform="rotate(154.29)"/><use href="#rim-window" transform="rotate(205.71)"/><use href="#rim-window" transform="rotate(257.14)"/><use href="#rim-window" transform="rotate(308.57)"/>
+            <use href="#rim-gap" transform="rotate(25.71)"/><use href="#rim-gap" transform="rotate(77.14)"/><use href="#rim-gap" transform="rotate(128.57)"/><use href="#rim-gap" transform="rotate(180)"/><use href="#rim-gap" transform="rotate(231.43)"/><use href="#rim-gap" transform="rotate(282.86)"/><use href="#rim-gap" transform="rotate(334.29)"/>
+            <use href="#rim-bolt" transform="rotate(0)"/><use href="#rim-bolt" transform="rotate(72)"/><use href="#rim-bolt" transform="rotate(144)"/><use href="#rim-bolt" transform="rotate(216)"/><use href="#rim-bolt" transform="rotate(288)"/>
+            <use href="#rim-dot" transform="rotate(36)"/><use href="#rim-dot" transform="rotate(108)"/><use href="#rim-dot" transform="rotate(180)"/><use href="#rim-dot" transform="rotate(252)"/><use href="#rim-dot" transform="rotate(324)"/>
+            <circle r="20" fill="#111315" stroke="var(--accent)" stroke-width="3"/>
+          </g>
+          <circle r="131" fill="url(#rim-shine)"/>
+        </g>
       </svg>
     </div>
   </section>
@@ -59,25 +84,13 @@
 
   <!-- Leistungen -->
   <section id="leistungen" class="wrap section split">
-    <h2>Leistungen</h2>
+    <div class="split-head">
+      <h2>Leistungen</h2>
+      <p class="note">Preise gültig ab {{pricesFrom}}</p>
+    </div>
     <ul class="service-list">
       {{{serviceList}}}
     </ul>
-  </section>
-
-  <!-- Preise -->
-  <section id="preise" class="wrap section split">
-    <div class="split-head">
-      <h2>Preise</h2>
-      <p class="note">Gültig ab {{pricesFrom}}</p>
-    </div>
-    <div class="prices">
-      {{{priceTables}}}
-      <div class="included">
-        <h3>Im Montagepreis enthalten</h3>
-        <ul>{{{priceIncluded}}}</ul>
-      </div>
-    </div>
   </section>
 
   <!-- Ablauf -->
@@ -98,9 +111,13 @@
       <a href="{{reviewsUrl}}" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Alle bei Google lesen</a>
     </div>
     <div class="reviews">
-      <ul class="review-list">
+      <ul class="review-list" id="review-list" tabindex="0" aria-label="Kundenbewertungen">
       {{{reviewList}}}
       </ul>
+      <div class="review-nav" id="review-nav" hidden>
+        <button type="button" id="review-prev" aria-label="Vorherige Bewertung">‹</button>
+        <button type="button" id="review-next" aria-label="Nächste Bewertung">›</button>
+      </div>
       {{{photoList}}}
       <p class="note">Quelle: Google Maps, Stand {{reviewsAsOf}}. Google überprüft Bewertungen nicht.</p>
     </div>

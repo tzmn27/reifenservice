@@ -25,35 +25,33 @@ module.exports = {
   // ---------- Leistungen ----------
   // Nur hier pflegen: gilt für den Abschnitt „Leistungen“, das Laufband, das Buchungsformular und die Mails.
   // short: Kurzname für das Laufband unter der Überschrift (optional)
+  // tables und included (optional): Preistabellen und enthaltene Arbeiten, stehen direkt unter der Leistung.
+  // rows: [Bezeichnung, pro Reifen, pro Satz (4)]. Ändert sich der kleinste Montagepreis, auch „ab …“ anpassen.
+  pricesValidFrom: '01.12.2026',
   services: [
-    { name: 'Reifenmontage', description: 'Neue Reifen auf deine Felgen: alten Reifen abziehen, neuen aufziehen, wuchten, neues Gummiventil.', price: 'ab 15,00 € pro Reifen' },
+    {
+      name: 'Reifenmontage',
+      description: 'Neue Reifen auf deine vorhandenen Felgen.',
+      price: 'ab 15,00 € pro Reifen',
+      tables: [
+        { title: 'Montagepreise', rows: [
+          ['Bis 14 Zoll', '15,00 €', '60,00 €'],
+          ['15–17 Zoll', '17,50 €', '70,00 €'],
+          ['18–20 Zoll', '20,00 €', '80,00 €'],
+        ] },
+        { title: 'Aufpreis für Runflat-Reifen', rows: [
+          ['Bis 16 Zoll', '+3,00 €', '+12,00 €'],
+          ['17–20 Zoll', '+4,00 €', '+16,00 €'],
+        ] },
+      ],
+      included: ['Reifen abziehen', 'Reifen aufziehen', 'Räder wuchten', 'Neue Gummiventile'],
+    },
+    { name: 'Altreifenentsorgung', short: 'Entsorgung', description: 'Wir entsorgen deine alten Reifen. Ein Satz mit 4 Reifen kostet 20,00 €.', price: '5,00 € pro Reifen' },
     { name: 'Räderwechsel', description: 'Komplette Räder tauschen, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.', price: 'auf Anfrage' },
+    { name: 'Einlagerung', description: 'Wir lagern deine Räder bis zur nächsten Saison.', price: 'auf Anfrage' },
     { name: 'Reifenreparatur', short: 'Reparatur', description: 'Loch im Reifen? Wir sehen ihn uns an und flicken ihn, wenn es sicher möglich ist.', price: 'auf Anfrage' },
-    { name: 'Räderwechsel + Einlagerung', short: 'Einlagerung', description: 'Räder tauschen und den anderen Satz bis zur nächsten Saison bei uns lagern.', price: 'auf Anfrage' },
     { name: 'Neureifen / Beratung', short: 'Neureifen', description: 'Beratung zu Größe, Marke und Saison.', price: 'auf Anfrage' },
   ],
-
-  // ---------- Preisliste ----------
-  // Abschnitt „Preise“. Ändert sich der kleinste Montagepreis, auch „ab …“ bei der Reifenmontage oben anpassen.
-  prices: {
-    validFrom: '01.12.2026',
-    // rows: [Bezeichnung, pro Reifen, pro Satz (4)]
-    tables: [
-      { title: 'Reifenmontage', rows: [
-        ['Bis 14 Zoll', '15,00 €', '60,00 €'],
-        ['15–17 Zoll', '17,50 €', '70,00 €'],
-        ['18–20 Zoll', '20,00 €', '80,00 €'],
-      ] },
-      { title: 'Aufpreis für Runflat-Reifen', rows: [
-        ['Bis 16 Zoll', '+3,00 €', '+12,00 €'],
-        ['17–20 Zoll', '+4,00 €', '+16,00 €'],
-      ] },
-      { title: 'Altreifenentsorgung', rows: [
-        ['Alle Größen', '5,00 €', '20,00 €'],
-      ] },
-    ],
-    included: ['Reifen abziehen', 'Reifen aufziehen', 'Räder wuchten', 'Neue Gummiventile'],
-  },
 
   // ---------- Kundenbewertungen ----------
   // Nur echte Bewertungen, Wortlaut unverändert. Rating, Anzahl und Stand ab und zu mit dem Google-Profil abgleichen.
@@ -62,6 +60,7 @@ module.exports = {
     rating: '5,0',
     count: 29,
     asOf: '27.12.2026',
+    // Ab zwei Einträgen wird daraus ein Karussell zum Blättern.
     items: [
       { name: 'City-MiniCar Grünberg', text: 'Sehr freundlicher Kontakt, zuverlässige und schnelle Arbeit sowie ein super Service.' },
       // { name: 'Name wie bei Google', text: 'Text der Bewertung' },

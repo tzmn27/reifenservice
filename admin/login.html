@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Anmelden – {{name}} Admin</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"></span>{{name}}</a>
+    <span class="admin-tag">Admin</span>
+  </div>
+</header>
+
+<main class="wrap login">
+  <h1>Anmelden</h1>
+  <!-- method="post": ohne JavaScript landet das Passwort so nie in der Adresszeile -->
+  <form id="login" class="login-form contact-fields" method="post" action="/admin">
+    <label>Benutzer<input type="text" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+    <label>Passwort<input type="password" name="password" autocomplete="current-password" required></label>
+    <p class="form-msg error" id="login-msg" role="alert"></p>
+    <button type="submit" class="btn-submit">Anmelden</button>
+  </form>
+</main>
+
+<script src="/login.js"></script>
+</body>
+</html>

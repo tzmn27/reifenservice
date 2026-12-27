@@ -26,3 +26,12 @@ tr.cancelled td.act { text-decoration: none; }
   td.ref, td.created { display: none; }
 }
 .admin-tag { color: var(--muted); font-size: 14px; }
+.admin-nav { display: flex; align-items: center; gap: 16px; }
+.admin-nav button { background: transparent; border: 1px solid var(--line-2); color: var(--text); height: 40px; padding: 0 14px; font-size: 14px; }
+.admin-nav button:hover { border-color: var(--text); }
+
+/* Anmeldung */
+.login { max-width: 480px; padding-top: 72px; padding-bottom: 72px; }
+.login h1 { font-family: var(--cond); font-size: 48px; text-transform: uppercase; line-height: 1; margin-bottom: 24px; }
+.login-form { background: var(--panel); border: 1px solid var(--line); padding: 28px; gap: 18px; }
+.login-form .form-msg { margin: 0; }
