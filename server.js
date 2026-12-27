@@ -327,8 +327,17 @@ const TEMPLATE_HTML = {
     ? `<a class="contact-card" href="https://wa.me/${esc(B.whatsapp)}" target="_blank" rel="noopener"><span class="label">WhatsApp</span><strong>Nachricht schreiben</strong></a>`
     : '',
 };
+// CSS und JS bekommen eine Kennung aus ihrem Inhalt (styles.css?v=…). Nach einer Änderung ist die Adresse neu,
+// sonst zeigen Cloudflare und Browser noch stundenlang die alte Datei zur neuen Seite.
+function versioned(file) {
+  try {
+    const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(PUBLIC_DIR, file))).digest('hex').slice(0, 10);
+    return `/${file}?v=${hash}`;
+  } catch { return `/${file}`; }
+}
 function renderHtml(html) {
   return html
+    .replace(/(href|src)="\/?([\w-]+\.(?:css|js))"/g, (m, attr, file) => `${attr}="${versioned(file)}"`)
     .replace(/\{\{\{\s*(\w+)\s*\}\}\}/g, (m, k) => k in TEMPLATE_HTML ? TEMPLATE_HTML[k] : m)
     .replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => k in TEMPLATE_VALUES ? esc(TEMPLATE_VALUES[k]) : m);
 }

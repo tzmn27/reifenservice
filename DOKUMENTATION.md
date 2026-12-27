@@ -172,6 +172,7 @@ Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
 
 | Anzeichen | Wahrscheinliche Ursache |
 |---|---|
+| Seite nach einem Update falsch formatiert | alte CSS- oder JS-Datei aus einem Zwischenspeicher. Der Server hängt deshalb eine Kennung an (`styles.css?v=…`), sonst mit Strg+F5 neu laden |
 | 404 von Cloudflare | Route im Tunnel fehlt oder DNS zeigt nicht auf den Tunnel |
 | Fehler 1033 oder 530 | Tunnel-Container oder Server ist aus |
 | Fehler 502 | Container `reifenservice` läuft nicht oder die Route steht auf HTTPS statt HTTP |
@@ -222,3 +223,4 @@ Später:
 | 27.12.2026 | Preisliste, Bewertungen, Kontaktbereich mit WhatsApp, neue Leistungen und Öffnungszeiten | `45b5e21` |
 | 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | `e1429f3` |
 | 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | `a02b697` |
+| 27.12.2026 | Kennung an CSS- und JS-Adressen gegen veraltete Zwischenspeicher | dieser Commit |
