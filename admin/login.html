@@ -7,6 +7,11 @@
 <title>Anmelden – {{name}} Admin</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/admin.css">
+<link rel="manifest" href="/admin.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Termine">
+<meta name="theme-color" content="#111315">
 </head>
 <body>
 <header class="site-header">
@@ -22,6 +27,7 @@
   <form id="login" class="login-form contact-fields" method="post" action="/admin">
     <label>Benutzer<input type="text" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
     <label>Passwort<input type="password" name="password" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" name="remember"> Angemeldet bleiben (90 Tage, nur auf dem eigenen Gerät)</label>
     <p class="form-msg error" id="login-msg" role="alert"></p>
     <button type="submit" class="btn-submit">Anmelden</button>
   </form>

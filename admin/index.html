@@ -7,6 +7,11 @@
 <title>Termine – {{name}} Admin</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/admin.css">
+<link rel="manifest" href="/admin.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Termine">
+<meta name="theme-color" content="#111315">
 </head>
 <body>
 <header class="site-header">
@@ -25,10 +30,18 @@
       <button type="button" id="reload">Aktualisieren</button>
     </div>
   </div>
+  <section class="push" aria-labelledby="push-title">
+    <div><h2 id="push-title">Benachrichtigungen</h2><p id="push-state" role="status">Wird geprüft …</p></div>
+    <div class="push-actions">
+      <button type="button" id="push-test" hidden>Test senden</button>
+      <button type="button" id="push-toggle" hidden>Einschalten</button>
+    </div>
+  </section>
   <div class="stats" id="stats"></div>
   <div id="list"></div>
 </main>
 
 <script src="/admin.js"></script>
+<script src="/admin-push.js"></script>
 </body>
 </html>

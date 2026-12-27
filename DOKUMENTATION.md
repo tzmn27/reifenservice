@@ -29,7 +29,7 @@ Homeserver "zimmernetz":  Container reifenservice-tunnel ──HTTP──> Conta
 | Laufende Seite | Homeserver, `~/reifenservice` (Benutzer `thomas`) |
 | Buchungen | Homeserver, `~/reifenservice/data/bookings.db` |
 | Sicherungen | `~/reifenservice/data/backups` und `/srv/serverdisk/reifenservice-backup` (USB-Platte) |
-| Domain, Postfach | bei Hetzner (laut DNS-Einträgen `your-server.de`) |
+| Domain | bei Hetzner registriert. Nur die Domain, kein Webhosting und kein Postfach (Stand 27.12.2026) |
 | DNS, HTTPS, Tunnel, Login | Cloudflare (kostenloser Tarif) |
 
 **Geheimnisse** (nicht in Git):
@@ -38,6 +38,7 @@ Homeserver "zimmernetz":  Container reifenservice-tunnel ──HTTP──> Conta
 |---|---|
 | Admin-Passwort, später SMTP-Zugang | Server: `~/reifenservice/.env` (Rechte 600) |
 | Tunnel-Token | Server: `~/reifenservice/tunnel.env` (Rechte 600). Eigene Datei, damit die Webseite ihn nicht sieht |
+| Schlüssel für Push-Nachrichten | Server: `~/reifenservice/data/vapid.json` (Rechte 600), entsteht beim ersten Start. Geht er verloren, muss jedes Gerät die Benachrichtigungen neu einschalten |
 | Admin-Passwort für lokale Tests | PC: `.env` im Projektordner. Ein anderes als auf dem Server |
 
 Auf dem Server liegt außerdem `.env.bak-2026-12-20`, eine Kopie der `.env` von vor der Tunnel-Umstellung. Sie enthält das Admin-Passwort und kann weg, sobald sie niemand mehr braucht.
@@ -68,7 +69,7 @@ Domain `reifenservice-em.de`. Die Nameserver zeigen auf Cloudflare (`aarav` und 
 | Eintrag | Ziel | Zweck |
 |---|---|---|
 | `@` und `www` | Cloudflare Tunnel (`….cfargotunnel.com`, Proxy an) | Webseite |
-| `MX` | `www4.your-server.de` | Postfach bei Hetzner |
+| `MX` | `www4.your-server.de` | Hetzner-Vorgabe, derzeit ohne Postfach dahinter |
 | `SRV` (imaps, pop3s, submission), `autoconfig` | `mail.your-server.de` | Einrichtung von Mailprogrammen |
 | `TXT` (SPF) | `v=spf1 +mx include:spf.your-server.de ~all` | nur Hetzner darf Mails der Domain verschicken |
 
@@ -93,6 +94,7 @@ Node.js ohne fremde Pakete, Daten in SQLite (`node:sqlite`), Seite in einfachem 
 | `config.js` | **einzige Stelle für Betriebsdaten**, Leistungen, Preise und Buchungsregeln |
 | `server.js` | Webserver, API, Buchungslogik, Admin-Anmeldung |
 | `backup.js` | tägliche Sicherung |
+| `push.js` | Push-Nachrichten an die Admin-App, Test mit `node dev/test-push.js` |
 | `emails.js`, `mailer.js` | Mailtexte mit Kalenderdatei, SMTP-Versand |
 | `public/`, `admin/` | Webseite, Admin-Seite. Schriften (Barlow, SIL OFL) liegen in `public/fonts` |
 | `dev/` | Testpostfach und Mailtest, wird nicht auf den Server übertragen |
@@ -120,13 +122,21 @@ Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay
 | `BACKUP_HOST_DIR` | Ordner für die zweite Sicherung | `/srv/serverdisk/reifenservice-backup` |
 | `SMTP_*`, `MAIL_FROM`, `SHOP_EMAIL` | Mailversand | **leer, Versand ist aus** |
 
+**Admin-App (PWA):** `/admin` lässt sich auf dem Home-Bildschirm installieren und meldet neue Buchungen per Push-Nachricht. Voraussetzung sind HTTPS und auf dem iPhone mindestens iOS 16.4.
+
+1. In Safari <https://reifenservice-em.de/admin> öffnen und „Teilen“ → „Zum Home-Bildschirm“ wählen.
+2. Die App vom Home-Bildschirm öffnen und mit „Angemeldet bleiben“ anmelden. Die Anmeldung aus Safari gilt dort nicht.
+3. „Benachrichtigungen“ → „Einschalten“, erlauben, dann „Test senden“.
+
+Abmelden schaltet die Nachrichten auf dem Gerät aus. Nach dem Ablauf der Sitzung kommen sie weiter.
+
 ## 7. Sicherheit
 
 | Schutz | Umsetzung |
 |---|---|
 | Heimnetz | keine offenen Ports am Router für dieses Projekt, Verbindung geht vom Server aus |
 | Zugang vor dem Livegang | Cloudflare Access |
-| `/admin` | Anmeldeseite mit Benutzer und Passwort, Sitzung 12 Stunden (Neustart meldet ab), nach 10 falschen Versuchen 15 Minuten Sperre pro IP |
+| `/admin` | Anmeldeseite mit Benutzer und Passwort, Sitzung 12 Stunden (Neustart meldet ab) oder mit „Angemeldet bleiben“ 90 Tage (übersteht Neustarts, ein neues Passwort meldet alle Geräte ab), nach 10 falschen Versuchen 15 Minuten Sperre pro IP |
 | Spam | verstecktes Formularfeld, höchstens 5 Buchungen pro IP und Stunde |
 | Doppelbuchung | Prüfen und Eintragen in einer Datenbank-Transaktion |
 | Browser | Content-Security-Policy, keine Inhalte von fremden Servern |
@@ -141,7 +151,8 @@ Grundlage für die Datenschutzerklärung (`public/datenschutz.html`). Ändert si
 - **Gespeichert je Buchung:** Name, Telefon oder E-Mail, Kennzeichen (freiwillig), Leistung, Termin, Status, Buchungszeitpunkt.
 - **Löschung:** automatisch 90 Tage nach dem Termin, in den Sicherungen bis zu 14 Tage später.
 - **Besucher-IP:** nur im Arbeitsspeicher für Spam-Limit und Anmeldesperre.
-- **Dienstleister:** Cloudflare (USA, entschlüsselt den Verkehr), Hetzner (Mail, sobald aktiv). Mit beiden wird ein Auftragsverarbeitungsvertrag gebraucht.
+- **Push-Nachrichten:** nur Termin und Leistung, Ende-zu-Ende verschlüsselt über den Dienst des Geräteherstellers (Apple, Google, Mozilla, Microsoft). Je Gerät liegen Adresse und Schlüssel in der Datenbank.
+- **Dienstleister:** Cloudflare (USA, entschlüsselt den Verkehr), Mailanbieter (sobald der Versand aktiv ist). Mit beiden wird ein Auftragsverarbeitungsvertrag gebraucht.
 - **Keine** Cookies für Besucher und keine Statistik durch die Webseite selbst (nur `/admin` setzt nach der Anmeldung ein Sitzungs-Cookie), keine Google Fonts. Cloudflare Access setzt für die Anmeldung eigene Cookies.
 
 ## 9. Sicherung
@@ -178,6 +189,7 @@ Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
 | Fehler 502 | Container `reifenservice` läuft nicht oder die Route steht auf HTTPS statt HTTP |
 | kein Code per Mail | Adresse fehlt in der Policy (wird absichtlich nicht angezeigt) |
 | `/admin` meldet zu viele Versuche | 15 Minuten warten |
+| keine Push-Nachrichten | in der App „Test senden“, sonst aus- und wieder einschalten. Fehler: `docker compose logs reifenservice \| grep Push` |
 
 ## 11. Offene Punkte
 
@@ -186,16 +198,18 @@ Vor dem Livegang:
 - [ ] Impressum: Eduard fragen, ob es eine Umsatzsteuer-ID oder Wirtschafts-ID gibt und ob er bei der Handwerkskammer eingetragen ist. Dann `vatId`, `chamber`, `profession` in `config.js` ausfüllen
 - [ ] Impressum und Datenschutzerklärung von Eduard bestätigen und möglichst rechtlich prüfen lassen
 - [ ] Auftragsverarbeitungsvertrag zwischen Eduard und dem Betreiber des Homeservers
-- [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und Hetzner ergänzen
+- [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und den Mailanbieter ergänzen
 - [ ] `config.js`: Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“)
 - [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
-- [ ] Mailversand über Hetzner einrichten und mit echtem Postfach testen
-- [ ] Auftragsverarbeitungsverträge mit Cloudflare und Hetzner
+- [ ] Mailversand: Anbieter festlegen (Postfach mit eigener Domain oder Gmail), einrichten und mit echtem Postfach testen
+- [ ] Auftragsverarbeitungsverträge mit Cloudflare und dem Mailanbieter
 - [ ] Access auf `/admin` und `/api/admin` beschränken, danach von außen testen
 - [ ] Zustimmung der fünf Kunden einholen, deren Bewertungen auf der Seite stehen. Kundenfotos nur mit Zustimmung ergänzen
+- [ ] Admin-App auf Eduards iPhone einrichten und testen, auch die Anmeldung über Cloudflare Access in der App
 
 Später:
 
+- [ ] Kalendereintrag bei Buchung: neue Termine sollen automatisch in Eduards Kalender erscheinen. Vorhanden ist bisher nur die Kalenderdatei (.ics) im Anhang der Mails, sobald der Mailversand läuft
 - [ ] Feiertage 2027 ergänzen (z. B. 26.03. und 29.03.)
 - [ ] Warnmail bei fehlgeschlagener Sicherung
 - [ ] Sicherung an einem zweiten Ort
@@ -227,4 +241,5 @@ Später:
 | 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | `e1429f3` |
 | 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | `a02b697` |
 | 27.12.2026 | Kennung an CSS- und JS-Adressen gegen veraltete Zwischenspeicher | `424f3a2` |
-| 27.12.2026 | Impressum und Datenschutzerklärung, keine Mailadressen mehr im Protokoll | dieser Commit |
+| 27.12.2026 | Impressum und Datenschutzerklärung, keine Mailadressen mehr im Protokoll | `69e962a` |
+| 27.12.2026 | Admin-Seite als App (PWA) mit Push-Nachrichten, „Angemeldet bleiben“ | dieser Commit |

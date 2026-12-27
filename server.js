@@ -12,6 +12,7 @@ const SERVICE_NAMES = CFG.services.map(s => s.name);
 const emails = require('./emails');
 const mailer = require('./mailer');
 const { runBackup } = require('./backup');
+const { createPush } = require('./push');
 
 const PORT = Number(process.env.PORT) || 5173;
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
@@ -38,7 +39,12 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings(date, time, status);
+  CREATE TABLE IF NOT EXISTS admin_sessions (   -- „Angemeldet bleiben“, übersteht Neustarts
+    key     TEXT PRIMARY KEY,
+    expires INTEGER NOT NULL
+  );
 `);
+const push = createPush({ db, dataDir: DATA_DIR, contact: CFG.business.website.startsWith('https://') ? CFG.business.website : `mailto:${CFG.business.email}` });
 
 const q = {
   countSlot: db.prepare(`SELECT COUNT(*) AS n FROM bookings WHERE date = ? AND time = ? AND status = 'confirmed'`),
@@ -48,6 +54,10 @@ const q = {
   byId: db.prepare(`SELECT ref, service, date, time, name, contact, plate FROM bookings WHERE id = ?`),
   cancel: db.prepare(`UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'`),
   purge: db.prepare(`DELETE FROM bookings WHERE date < ?`),
+  sessionGet: db.prepare(`SELECT expires FROM admin_sessions WHERE key = ?`),
+  sessionAdd: db.prepare(`INSERT INTO admin_sessions (key, expires) VALUES (?, ?)`),
+  sessionDel: db.prepare(`DELETE FROM admin_sessions WHERE key = ?`),
+  sessionPurge: db.prepare(`DELETE FROM admin_sessions WHERE expires <= ?`),
 };
 
 // ---------- Datum & Zeit (in der Zeitzone des Betriebs) ----------
@@ -150,18 +160,24 @@ setInterval(() => {   // abgelaufene Einträge entfernen, damit die Liste nicht 
   for (const [ip, list] of hits) if (list.every(t => now - t >= 3_600_000)) hits.delete(ip);
   for (const [ip, list] of loginFails) if (list.every(t => now - t >= LOGIN_WINDOW_MS)) loginFails.delete(ip);
   for (const [key, end] of sessions) if (end <= now) sessions.delete(key);
+  q.sessionPurge.run(now);
 }, 600_000).unref();
 
 // ---------- Admin-Anmeldung ----------
-// Nach der Anmeldung steht eine Zufalls-ID im Cookie. Sitzungen liegen nur im Arbeitsspeicher: Ein Neustart meldet ab.
-const SESSION_COOKIE = 'admin_session', SESSION_MS = 12 * 3_600_000;
-const sessions = new Map();   // Hash der ID → Ablaufzeit
+// Nach der Anmeldung steht eine Zufalls-ID im Cookie. Normale Sitzungen liegen nur im Arbeitsspeicher: Ein Neustart meldet ab.
+// Mit „Angemeldet bleiben“ steht der Schlüssel der Sitzung in der Datenbank. Er hängt am Passwort: Ein neues Passwort meldet alle Geräte ab.
+const SESSION_COOKIE = 'admin_session', SESSION_MS = 12 * 3_600_000, REMEMBER_MS = 90 * 24 * 3_600_000;
+const sessions = new Map();   // Schlüssel der Sitzung → Ablaufzeit
 const sha256 = v => crypto.createHash('sha256').update(v).digest();
+const hashId = id => crypto.createHmac('sha256', sha256(JSON.stringify([ADMIN_USER, ADMIN_PASSWORD]))).update(id).digest('hex');
 const sessionKey = req => {
   const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([\\w-]+)`));
-  return m ? sha256(m[1]).toString('hex') : '';
+  return m ? hashId(m[1]) : '';
 };
-const isAdmin = req => (sessions.get(sessionKey(req)) || 0) > Date.now();
+const isAdmin = req => {
+  const key = sessionKey(req);
+  return Boolean(ADMIN_PASSWORD && key) && (sessions.get(key) || q.sessionGet.get(key)?.expires || 0) > Date.now();
+};
 
 // Über HTTPS (Cloudflare) nur verschlüsselt senden. Im Heimnetz läuft die Seite ohne HTTPS, dort ginge das Cookie sonst verloren.
 function sessionCookie(req, value, maxAge) {
@@ -190,14 +206,17 @@ async function login(req, res) {
   }
   loginFails.delete(ip);
   const id = crypto.randomBytes(32).toString('base64url');
-  sessions.set(sha256(id).toString('hex'), now + SESSION_MS);
-  return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req, id, SESSION_MS / 1000) });
+  const remember = b?.remember === true, ms = remember ? REMEMBER_MS : SESSION_MS;
+  if (remember) q.sessionAdd.run(hashId(id), now + ms); else sessions.set(hashId(id), now + ms);
+  return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req, id, ms / 1000) });
 }
 function logout(req, res) {
   sessions.delete(sessionKey(req));
+  q.sessionDel.run(sessionKey(req));
   return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': sessionCookie(req, '', 0) });
 }
 
+const pushDate = d => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
 // ---------- Routen ----------
@@ -244,6 +263,8 @@ async function handleApi(req, res, url) {
       db.exec('COMMIT');
       console.log(`[Buchung] ${ref} · ${date} ${time} · ${service}`);
       emails.bookingCreated({ ref, service, date, time, name, contact, plate });   // läuft im Hintergrund
+      // Ohne Kundendaten: nur Termin und Leistung
+      push.notifyAll({ title: 'Neue Buchung', body: `${pushDate(date)}, ${time} Uhr · ${service}`, tag: ref }).catch(e => console.error('[Push]', e.message));
       return send(res, 201, { ref, service, date, time, mailConfirmation: mailer.enabled() && mailer.isEmail(contact) });
     } catch (e) {
       try { db.exec('ROLLBACK'); } catch {}
@@ -261,6 +282,18 @@ async function handleApi(req, res, url) {
       const from = url.searchParams.get('from');
       return send(res, 200, { bookings: q.list.all(isValidDate(from || '') ? from : nowLocal().date) });
     }
+
+    // Push-Nachrichten: Schlüssel abfragen, Gerät an- und abmelden, Testnachricht
+    if (url.pathname === '/api/admin/push') {
+      if (req.method === 'GET') return send(res, 200, { publicKey: push.publicKey });
+      if (req.method === 'POST') return push.subscribe(await readJson(req)) ? send(res, 200, { ok: true }) : send(res, 400, { error: 'Dieses Gerät wird nicht unterstützt.' });
+      if (req.method === 'DELETE') { push.unsubscribe((await readJson(req))?.endpoint); return send(res, 200, { ok: true }); }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/admin/push/test') {
+      const ok = await push.notifyOne((await readJson(req))?.endpoint, { title: 'Test', body: 'Benachrichtigungen funktionieren.', tag: 'test' });
+      return ok ? send(res, 200, { ok: true }) : send(res, 502, { error: 'Testnachricht nicht zugestellt. Direkt nach dem Einschalten kurz warten und noch einmal versuchen.' });
+    }
+
     const m = url.pathname.match(/^\/api\/admin\/bookings\/(\d+)\/cancel$/);
     if (req.method === 'POST' && m) {
       const id = Number(m[1]);
@@ -377,6 +410,17 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(301, { Location: CFG.business.website + url.pathname + url.search }); return res.end();
     }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+
+    // Beschreibung der Admin-App für „Zum Home-Bildschirm“
+    if (url.pathname === '/admin.webmanifest') return send(res, 200, {
+      name: `${B.name} Termine`, short_name: 'Termine', lang: 'de', id: '/admin', start_url: '/admin', scope: '/admin',
+      display: 'standalone', background_color: '#111315', theme_color: '#111315',
+      icons: [
+        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    }, 'application/manifest+json; charset=utf-8', { 'Cache-Control': 'no-cache' });
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!ADMIN_PASSWORD) return send(res, 503, 'Admin ist deaktiviert: ADMIN_PASSWORD in .env setzen.', 'text/plain; charset=utf-8');

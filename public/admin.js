@@ -1,4 +1,4 @@
-// Admin-Übersicht der Termine. Die Daten kommen aus /api/admin/* (per Basic Auth geschützt).
+// Admin-Übersicht der Termine. Die Daten kommen aus /api/admin/* (nur nach Anmeldung).
 const DAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const $from = document.getElementById('from');
@@ -90,6 +90,7 @@ async function cancel(b) {
 }
 
 document.getElementById('logout').addEventListener('click', async () => {
+  await window.pushOff?.();   // abgemeldete Geräte bekommen keine Nachrichten mehr
   const res = await fetch('/api/admin/logout', { method: 'POST' }).catch(() => null);
   if (!res || (!res.ok && res.status !== 401)) return alert('Abmelden fehlgeschlagen.');
   location.replace('/admin');
@@ -97,4 +98,7 @@ document.getElementById('logout').addEventListener('click', async () => {
 $from.addEventListener('change', load);
 $cancelled.addEventListener('change', render);
 document.getElementById('reload').addEventListener('click', load);
+// Die App bleibt im Hintergrund offen: beim Zurückkehren und bei neuen Buchungen neu laden
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'reload') load(); });
 load();

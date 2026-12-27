@@ -35,3 +35,15 @@ tr.cancelled td.act { text-decoration: none; }
 .login h1 { font-family: var(--cond); font-size: 48px; text-transform: uppercase; line-height: 1; margin-bottom: 24px; }
 .login-form { background: var(--panel); border: 1px solid var(--line); padding: 28px; gap: 18px; }
 .login-form .form-msg { margin: 0; }
+.login-form .check { flex-direction: row; align-items: center; gap: 10px; }
+.login-form .check input { width: 20px; height: 20px; flex: none; padding: 0; accent-color: var(--accent); }
+
+/* Benachrichtigungen */
+.push { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 24px; }
+.push h2 { font-size: 16px; font-weight: 600; }
+.push p { color: var(--muted); font-size: 14px; margin: 0; }
+.push-actions { display: flex; gap: 12px; }
+.push button { background: transparent; border: 1px solid var(--line-2); color: var(--text); height: 44px; padding: 0 16px; font-size: 14px; }
+.push button:hover { border-color: var(--text); }
+.push [hidden] { display: none; }
+@media (max-width: 480px) { .admin-nav .admin-tag { display: none; } }
