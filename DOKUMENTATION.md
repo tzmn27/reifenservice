@@ -218,7 +218,7 @@ Später:
 | 20.12.2026 | Domain, Cloudflare Tunnel, Access-Login, `www`-Umleitung | `0bcc628` |
 | 23.12.2026 | Schriften vom eigenen Server | `5a90e7b` |
 | 23.12.2026 | Terminzeiten pro Wochentag, eine Leistungsliste | `b45fd44` |
-| 23.12.2026 | Anmeldesperre, tägliche Sicherung, diese Dokumentation | `45b5e21` |
+| 23.12.2026 | Anmeldesperre, tägliche Sicherung, diese Dokumentation | `90e20b7` |
 | 27.12.2026 | Preisliste, Bewertungen, Kontaktbereich mit WhatsApp, neue Leistungen und Öffnungszeiten | `45b5e21` |
 | 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | `e1429f3` |
-| 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | dieser Commit |
+| 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | `a02b697` |

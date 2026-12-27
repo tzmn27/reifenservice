@@ -1,4 +1,6 @@
-# [NAME] Reifen – Webseite mit Terminbuchung
+# E.M Reifenservice – Webseite mit Terminbuchung
+
+Wie alles zusammenhängt (Server, Cloudflare, DNS, Sicherung, offene Punkte), steht in der [Systemdokumentation](DOKUMENTATION.md).
 
 Webseite (Entwurf B2) mit eigenem Buchungs-Backend. Keine externen Pakete: nur Node.js ≥ 22.13 (nutzt das eingebaute `node:sqlite`).
 
