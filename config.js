@@ -12,7 +12,7 @@ module.exports = {
     zipCity: '35305 Grünberg',
     phone: '01729122481',
     whatsapp: '491729122481',              // mit Ländervorwahl, nur Ziffern. Leer lassen = kein WhatsApp-Button
-    email: '[mail@domain.de]',             // Kontaktadresse in der Fußzeile
+    email: 'Eduard.maerz4@gmail.com',     // Kontaktadresse in der Fußzeile
     website: 'https://reifenservice-em.de',        // ohne / am Ende
     hours: [                               // Öffnungszeiten, eine Zeile pro Eintrag
       'Mo–Fr 16:30–22:00',
@@ -62,8 +62,12 @@ module.exports = {
     asOf: '27.12.2026',
     // Ab zwei Einträgen wird daraus ein Karussell zum Blättern.
     items: [
-      { name: 'City-MiniCar Grünberg', text: 'Sehr freundlicher Kontakt, zuverlässige und schnelle Arbeit sowie ein super Service.' },
-      // { name: 'Name wie bei Google', text: 'Text der Bewertung' },
+      { name: 'Dennis D.', text: 'Werkstatt meines Vertrauens. Tolle Mitarbeiter, schnelle Hilfe, faire Preise. Sehr zu empfehlen. Mit freundlichen Grüßen' },
+      { name: 'City-MiniCar Grünberg', text: 'Ich bin schon mehrfach zum Reifenwechsel hier gewesen und jedes Mal absolut zufrieden! Sehr freundlicher Kontakt, zuverlässige und schnelle Arbeit sowie ein super Service. Man merkt, dass hier mit Erfahrung und Sorgfalt gearbeitet wird. […]' },
+      { name: 'Fatih A.', text: 'Super Service, top Beratung und saubere Arbeit. Jederzeit wieder, bin sehr zufrieden. Danke an die Jungs' },
+      { name: 'Gabi A.', text: 'Sehr freundlicher und hilfsbereiter Service! Der Preis war wirklich fair und die ganze Abwicklung war unkompliziert, schnell und professionell. Ich konnte sogar währenddessen vor Ort warten und alles war sehr schnell erledigt. […]' },
+      { name: 'Ozan K.', text: 'Mitten in der Nacht hat er irgendwo im nirgendwo meinen Reifen gewechselt weil ich nen platten hatte. Super zuverlässig 👍🏽' },
+      // { name: 'Vorname N.', text: 'Text der Bewertung' },
     ],
     // Bilder in public/bilder ablegen. Nur eigene Fotos oder solche, bei denen der Kunde zugestimmt hat.
     photos: [

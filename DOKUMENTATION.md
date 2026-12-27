@@ -183,12 +183,12 @@ Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
 Vor dem Livegang:
 
 - [ ] Impressum und Datenschutzerklärung (Links im Fuß der Seite führen ins Leere)
-- [ ] `config.js`: Kontakt-E-Mail, Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“)
+- [ ] `config.js`: Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“)
 - [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
 - [ ] Mailversand über Hetzner einrichten und mit echtem Postfach testen
 - [ ] Auftragsverarbeitungsverträge mit Cloudflare und Hetzner
 - [ ] Access auf `/admin` und `/api/admin` beschränken, danach von außen testen
-- [ ] Weitere Bewertungen und Kundenfotos in `config.js` eintragen, Zustimmung der Kunden einholen
+- [ ] Zustimmung der fünf Kunden einholen, deren Bewertungen auf der Seite stehen. Kundenfotos nur mit Zustimmung ergänzen
 
 Später:
 
@@ -220,4 +220,5 @@ Später:
 | 23.12.2026 | Terminzeiten pro Wochentag, eine Leistungsliste | `b45fd44` |
 | 23.12.2026 | Anmeldesperre, tägliche Sicherung, diese Dokumentation | `45b5e21` |
 | 27.12.2026 | Preisliste, Bewertungen, Kontaktbereich mit WhatsApp, neue Leistungen und Öffnungszeiten | `45b5e21` |
-| 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | dieser Commit |
+| 27.12.2026 | Eigene Anmeldeseite für `/admin` statt Browser-Popup, Abmelden-Knopf. Leistungen mit Preisen zum Aufklappen, Einlagerung und Altreifenentsorgung einzeln, Bewertungskarussell, drehendes Rad mit der Felge aus dem Logo | `e1429f3` |
+| 27.12.2026 | Fünf Google-Bewertungen im Karussell, Kontakt-E-Mail eingetragen | dieser Commit |
