@@ -82,6 +82,7 @@ Einstellungen liegen im Dashboard, nicht im Code.
 
 - **Tunnel** `zimmernetz` (Zero Trust → Networks → Tunnels). Zwei „Published applications“: ohne Subdomain und mit `www`, beide auf `http://reifenservice:5173`. HTTP ist hier richtig, die Strecke bis zum Server verschlüsselt der Tunnel.
 - **Access-Application** (Zero Trust → Access → Applications) für `reifenservice-em.de` und `www`. Anmeldung per **One-time PIN**, die Policy erlaubt nur einzeln eingetragene E-Mail-Adressen. Der Login „Cloudflare“ passt nicht, weil Besucher dafür ein Cloudflare-Konto bräuchten.
+- **Access-Application** `Kalender-Abo` für `reifenservice-em.de/kalender` mit Policy „Bypass“ (Everyone), weil sich Kalender-Apps nicht anmelden können. Offen ist damit nur dieser Pfad, geschützt durch die geheime Adresse.
 - **HTTPS:** Zertifikat von Cloudflare, `http://` wird auf `https://` umgeleitet.
 
 `www` leitet zusätzlich die Webseite selbst auf die Hauptadresse um (`server.js`).
@@ -145,7 +146,7 @@ Zu den Nachrichten: Abmelden schaltet sie auf dem Gerät aus. Nach dem Ablauf de
 | Schutz | Umsetzung |
 |---|---|
 | Heimnetz | keine offenen Ports am Router für dieses Projekt, Verbindung geht vom Server aus |
-| Zugang vor dem Livegang | Cloudflare Access |
+| Zugang vor dem Livegang | Cloudflare Access für alles außer `/kalender` |
 | `/admin` | Anmeldeseite mit Benutzer und Passwort, Sitzung 12 Stunden (Neustart meldet ab) oder mit „Angemeldet bleiben“ 90 Tage (übersteht Neustarts, ein neues Passwort meldet alle Geräte ab), nach 10 falschen Versuchen 15 Minuten Sperre pro IP |
 | Spam | verstecktes Formularfeld, höchstens 5 Buchungen pro IP und Stunde |
 | Doppelbuchung | Prüfen und Eintragen in einer Datenbank-Transaktion |
@@ -217,7 +218,7 @@ Vor dem Livegang:
 - [ ] Access auf `/admin` und `/api/admin` beschränken, danach von außen testen
 - [ ] Zustimmung der fünf Kunden einholen, deren Bewertungen auf der Seite stehen. Kundenfotos nur mit Zustimmung ergänzen
 - [ ] Admin-App auf Eduards iPhone einrichten und testen, auch die Anmeldung über Cloudflare Access in der App
-- [ ] Solange Access die ganze Seite schützt: eigene Access-Application für `reifenservice-em.de/kalender` mit Policy „Bypass“ (Everyone) anlegen, sonst kommt die Kalender-App nicht an das Abo. Danach auf dem iPhone abonnieren
+- [ ] Kalender auf Eduards iPhone abonnieren und mit einer Testbuchung prüfen (Zugang von außen ist seit 27.12.2026 frei)
 
 Nach dem Livegang:
 
@@ -260,4 +261,5 @@ Später:
 | 27.12.2026 | Kennung an CSS- und JS-Adressen gegen veraltete Zwischenspeicher | `424f3a2` |
 | 27.12.2026 | Impressum und Datenschutzerklärung, keine Mailadressen mehr im Protokoll | `69e962a` |
 | 27.12.2026 | Admin-Seite als App (PWA) mit Push-Nachrichten, „Angemeldet bleiben“ | `f1510ff` |
-| 27.12.2026 | Kalender-Abo für neue Buchungen. Suchmaschinen: Titel, Überschrift, Betriebsangaben, robots.txt, Sitemap, Vorschaubild, Website-Symbol | dieser Commit |
+| 27.12.2026 | Kalender-Abo für neue Buchungen. Suchmaschinen: Titel, Überschrift, Betriebsangaben, robots.txt, Sitemap, Vorschaubild, Website-Symbol | `028cdd2` |
+| 27.12.2026 | Cloudflare Access: `/kalender` für das Kalender-Abo freigegeben | dieser Commit |
