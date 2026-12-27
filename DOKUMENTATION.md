@@ -130,7 +130,7 @@ Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay
 2. Die App vom Home-Bildschirm öffnen und mit „Angemeldet bleiben“ anmelden. Die Anmeldung aus Safari gilt dort nicht.
 3. „Benachrichtigungen“ → „Einschalten“, erlauben, dann „Test senden“.
 
-**Kalender-Abo:** In der Admin-App unter „Kalender“ auf „Abonnieren“ tippen. Klappt das nicht, „Adresse kopieren“ und auf dem iPhone in den Einstellungen der Kalender-App als Kalenderabo hinzufügen. Neue Termine erscheinen und Stornos verschwinden, sobald der Kalender das Abo neu abruft. Wie oft, bestimmt das Gerät (`REFRESH-INTERVAL` bittet um 15 Minuten).
+**Kalender-Abo:** In der Admin-App unter „Kalender“ auf „Abonnieren“ tippen. Klappt das nicht, „Adresse kopieren“ und auf dem iPhone in den Einstellungen der Kalender-App als Kalenderabo hinzufügen. Neue Termine erscheinen und Stornos verschwinden, sobald der Kalender das Abo neu abruft. Wie oft, bestimmt das Gerät (`REFRESH-INTERVAL` bittet um 15 Minuten). Auf Android fehlt der Knopf, weil dort keine App solche Links öffnet. Stattdessen steht dort die Anleitung für Google Kalender am PC.
 
 Zu den Nachrichten: Abmelden schaltet sie auf dem Gerät aus. Nach dem Ablauf der Sitzung kommen sie weiter.
 
@@ -262,4 +262,5 @@ Später:
 | 27.12.2026 | Impressum und Datenschutzerklärung, keine Mailadressen mehr im Protokoll | `69e962a` |
 | 27.12.2026 | Admin-Seite als App (PWA) mit Push-Nachrichten, „Angemeldet bleiben“ | `f1510ff` |
 | 27.12.2026 | Kalender-Abo für neue Buchungen. Suchmaschinen: Titel, Überschrift, Betriebsangaben, robots.txt, Sitemap, Vorschaubild, Website-Symbol | `028cdd2` |
-| 27.12.2026 | Cloudflare Access: `/kalender` für das Kalender-Abo freigegeben | dieser Commit |
+| 27.12.2026 | Cloudflare Access: `/kalender` für das Kalender-Abo freigegeben | `62604a1` |
+| 27.12.2026 | Kalender-Abo: Anleitung statt Knopf auf Android | dieser Commit |
