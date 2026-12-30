@@ -1,6 +1,6 @@
 # Systemdokumentation – E.M Reifenservice
 
-Stand: 27.12.2026. Beschreibt, was wo läuft, warum es so gebaut ist und wie man es betreibt.
+Stand: 30.12.2026. Beschreibt, was wo läuft, warum es so gebaut ist und wie man es betreibt.
 Entwickler-Details (API, Mailtest, lokaler Start) stehen in der [README](README.md).
 
 **Pflege:** Jede Änderung an Technik, Server, Cloudflare, DNS oder Konten kommt im selben Commit hier hinein, dazu eine Zeile ins [Änderungsprotokoll](#12-änderungsprotokoll). Passwörter und Tokens gehören nie in diese Datei, nur der Ort, an dem sie liegen.
@@ -211,7 +211,7 @@ Vor dem Livegang:
 - [ ] Impressum und Datenschutzerklärung von Eduard bestätigen und möglichst rechtlich prüfen lassen
 - [ ] Auftragsverarbeitungsvertrag zwischen Eduard und dem Betreiber des Homeservers
 - [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und den Mailanbieter ergänzen
-- [ ] `config.js`: Preise für Räderwechsel, Reparatur und Einlagerung (jetzt „auf Anfrage“), Schreibweise des Namens („EM“ oder „E.M.“, dann auch `public/vorschau.png` neu erstellen)
+- [ ] `config.js`: Schreibweise des Namens („EM“ oder „E.M.“, dann auch `public/vorschau.png` neu erstellen)
 - [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
 - [ ] Mailversand: Anbieter festlegen (Postfach mit eigener Domain oder Gmail), einrichten und mit echtem Postfach testen
 - [ ] Auftragsverarbeitungsverträge mit Cloudflare und dem Mailanbieter
@@ -263,4 +263,5 @@ Später:
 | 27.12.2026 | Admin-Seite als App (PWA) mit Push-Nachrichten, „Angemeldet bleiben“ | `f1510ff` |
 | 27.12.2026 | Kalender-Abo für neue Buchungen. Suchmaschinen: Titel, Überschrift, Betriebsangaben, robots.txt, Sitemap, Vorschaubild, Website-Symbol | `028cdd2` |
 | 27.12.2026 | Cloudflare Access: `/kalender` für das Kalender-Abo freigegeben | `62604a1` |
-| 27.12.2026 | Kalender-Abo: Anleitung statt Knopf auf Android | dieser Commit |
+| 27.12.2026 | Kalender-Abo: Anleitung statt Knopf auf Android | `7f340d7` |
+| 30.12.2026 | Preise für Räderwechsel, Einlagerung und Reifenreparatur | dieser Commit |

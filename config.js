@@ -54,9 +54,9 @@ module.exports = {
       included: ['Reifen abziehen', 'Reifen aufziehen', 'Räder wuchten', 'Neue Gummiventile'],
     },
     { name: 'Altreifenentsorgung', short: 'Entsorgung', description: 'Wir entsorgen deine alten Reifen. Ein Satz mit 4 Reifen kostet 20,00 €.', price: '5,00 € pro Reifen' },
-    { name: 'Räderwechsel', description: 'Reifenwechsel zur neuen Saison: Wir tauschen komplette Räder, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.', price: 'auf Anfrage' },
-    { name: 'Einlagerung', description: 'Wir lagern deine Räder bis zur nächsten Saison.', price: 'auf Anfrage' },
-    { name: 'Reifenreparatur', short: 'Reparatur', description: 'Loch im Reifen? Wir sehen ihn uns an und flicken ihn, wenn es sicher möglich ist.', price: 'auf Anfrage' },
+    { name: 'Räderwechsel', description: 'Reifenwechsel zur neuen Saison: Wir tauschen komplette Räder, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.', price: '20,00 € pro Satz (4)' },
+    { name: 'Einlagerung', description: 'Wir lagern deine Räder bis zur nächsten Saison.', price: '50,00 € pro Satz und Saison' },
+    { name: 'Reifenreparatur', short: 'Reparatur', description: 'Loch im Reifen? Wir sehen ihn uns an und flicken ihn, wenn es sicher möglich ist.', price: '20,00 € pro Reifen' },
     { name: 'Neureifen / Beratung', short: 'Neureifen', description: 'Beratung zu Größe, Marke und Saison.', price: 'auf Anfrage' },
   ],
 
