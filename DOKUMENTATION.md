@@ -162,11 +162,11 @@ Die Besucher-IP kommt aus `CF-Connecting-IP`. `X-Forwarded-For` ist hinter Cloud
 
 Grundlage für die Datenschutzerklärung (`public/datenschutz.html`). Ändert sich hier etwas, auch dort anpassen:
 
-- **Gespeichert je Buchung:** Name, Telefon oder E-Mail, Kennzeichen (freiwillig), Leistung, Termin, Status, Buchungszeitpunkt.
+- **Gespeichert je Buchung:** Name, Telefon, Leistung, Termin, Status, Buchungszeitpunkt. Freiwillig: E-Mail, Kennzeichen, Nachricht (höchstens 500 Zeichen).
 - **Löschung:** automatisch 90 Tage nach dem Termin, in den Sicherungen bis zu 14 Tage später.
 - **Besucher-IP:** nur im Arbeitsspeicher für Spam-Limit und Anmeldesperre.
 - **Push-Nachrichten:** nur Termin und Leistung, Ende-zu-Ende verschlüsselt über den Dienst des Geräteherstellers (Apple, Google, Mozilla, Microsoft). Je Gerät liegen Adresse und Schlüssel in der Datenbank.
-- **Kalender-Abo:** Termin, Leistung und Buchungsnummer, keine Kundendaten. Geschützt nur durch die geheime Adresse.
+- **Kalender-Abo:** Termin, Leistung, Buchungsnummer und der Hinweis, ob es eine Nachricht gibt. Keine Kundendaten, auch nicht der Text der Nachricht. Geschützt nur durch die geheime Adresse.
 - **Dienstleister:** Cloudflare (USA, entschlüsselt den Verkehr), Mailanbieter (sobald der Versand aktiv ist). Mit beiden wird ein Auftragsverarbeitungsvertrag gebraucht.
 - **Keine** Cookies für Besucher und keine Statistik durch die Webseite selbst (nur `/admin` setzt nach der Anmeldung ein Sitzungs-Cookie), keine Google Fonts. Cloudflare Access setzt für die Anmeldung eigene Cookies.
 
@@ -265,4 +265,5 @@ Später:
 | 27.12.2026 | Kalender-Abo: Anleitung statt Knopf auf Android | `7f340d7` |
 | 30.12.2026 | Preise für Räderwechsel, Einlagerung und Reifenreparatur | `5581923` |
 | 31.12.2026 | Urlaub 09.01. bis 15.01.2027, Pannenhilfe als Leistung, eigene Seiten je Leistung für Suchmaschinen | `04142bc` |
-| 31.12.2026 | Rückmeldung über Thomas: Impressum (Kleingewerbe, keine Umsatzsteuer-ID), Handwerkskammer, Name, Leistungstexte und Bewertungen sind geklärt und bleiben wie sie sind. Platzhalter unter „So läuft's“ übernommen | dieser Commit |
+| 31.12.2026 | Rückmeldung über Thomas: Impressum (Kleingewerbe, keine Umsatzsteuer-ID), Handwerkskammer, Name, Leistungstexte und Bewertungen sind geklärt und bleiben wie sie sind. Platzhalter unter „So läuft's“ übernommen | `922b5e7` |
+| 31.12.2026 | Buchung: Telefon ist Pflicht, E-Mail und Kennzeichen freiwillig, neues Feld für eine Nachricht, auch in der Terminverwaltung. Der Server stellt die Datenbank beim ersten Start um (`contact` wird zu `phone` und `email`), ältere Programmstände laufen danach nicht mehr mit ihr | dieser Commit |

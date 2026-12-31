@@ -172,8 +172,10 @@
         <fieldset class="contact-fields">
           <legend class="label">4 · Kontakt</legend>
           <label>Name<input type="text" name="name" autocomplete="name" required></label>
-          <label>Telefon oder E-Mail<input type="text" name="contact" autocomplete="email" required></label>
-          <label>Kennzeichen<input type="text" name="plate" autocapitalize="characters" maxlength="15"></label>
+          <label>Telefon<input type="tel" name="phone" autocomplete="tel" maxlength="40" required></label>
+          <label>E-Mail (optional)<input type="email" name="email" autocomplete="email" maxlength="120"></label>
+          <label>Kennzeichen (optional)<input type="text" name="plate" autocapitalize="characters" maxlength="15"></label>
+          <label>Nachricht (optional)<textarea name="message" rows="3" maxlength="500"></textarea></label>
           <label class="hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
         </fieldset>
 

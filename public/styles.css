@@ -204,11 +204,12 @@ h1, h2, h3 { margin: 0; }
 .contact-fields { display: flex; flex-direction: column; gap: 12px; }
 .contact-fields .label { margin-bottom: 0; }
 .contact-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-.contact-fields input {
+.contact-fields input, .contact-fields textarea {
   height: 44px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text);
   padding: 0 12px; font-size: 15px; border-radius: 0;
 }
-.contact-fields input:focus { border-color: var(--accent); outline: none; }
+.contact-fields textarea { height: auto; min-height: 88px; padding: 10px 12px; font-family: inherit; line-height: 1.4; resize: vertical; }
+.contact-fields input:focus, .contact-fields textarea:focus { border-color: var(--accent); outline: none; }
 .contact-fields input[aria-invalid="true"] { border-color: #E5484D; }
 
 .summary { font-size: 14px; line-height: 1.4; border-top: 1px solid var(--line-2); padding-top: 16px; }

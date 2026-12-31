@@ -44,27 +44,33 @@ function render() {
     h('h2', { textContent: dayTitle(date) }),
     h('table', {},
       h('thead', {}, h('tr', {}, ...['Zeit', 'Leistung', 'Name', 'Kontakt', 'Kennzeichen', 'Nr.', ''].map(x => h('th', { textContent: x })))),
-      h('tbody', {}, ...items.map(b => {
+      h('tbody', {}, ...items.flatMap(b => {
         const btn = b.status === 'confirmed'
           ? h('button', { type: 'button', textContent: 'Stornieren', onclick: () => cancel(b) })
           : 'storniert';
-        return h('tr', { className: b.status },
+        const row = h('tr', { className: b.message ? `${b.status} has-message` : b.status },
           h('td', { className: 'time', textContent: b.time }),
-          h('td', { textContent: b.service }),
-          h('td', { textContent: b.name }),
-          h('td', {}, contactLink(b.contact)),
-          h('td', { textContent: b.plate || '–' }),
+          h('td', { className: 'service', textContent: b.service }),
+          h('td', { className: 'name', textContent: b.name }),
+          h('td', { className: 'contact' }, ...contactLinks(b)),
+          h('td', { className: 'plate', textContent: b.plate || '–' }),
           h('td', { className: 'ref', textContent: b.ref }),
           h('td', { className: 'act' }, btn),
         );
+        if (!b.message) return [row];
+        return [row, h('tr', { className: `${b.status} message-row` },
+          h('td', { className: 'message', colSpan: 7 }, h('span', { textContent: 'Nachricht: ' }), b.message))];
       })),
     ),
   )));
 }
 
-function contactLink(c) {
-  if (c.includes('@')) return h('a', { href: `mailto:${c}`, textContent: c });
-  return h('a', { href: `tel:${c.replace(/[^\d+]/g, '')}`, textContent: c });
+// Telefon und E-Mail untereinander. Bei Buchungen von früher kann das Telefon fehlen.
+function contactLinks({ phone, email }) {
+  const links = [];
+  if (phone) links.push(h('a', { href: `tel:${phone.replace(/[^\d+]/g, '')}`, textContent: phone }));
+  if (email) links.push(h('a', { href: `mailto:${email}`, textContent: email }));
+  return links;
 }
 
 async function load() {

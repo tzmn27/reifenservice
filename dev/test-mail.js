@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     };
     const script = `
       const e = require('./emails');
-      const b = { ref: 'AB12CD', service: 'Wechsel + Einlagerung', date: '2027-03-29', time: '09:00', name: 'Jürgen Groß', contact: 'kunde@example.com', plate: 'FB-AB 123' };
+      const b = { ref: 'AB12CD', service: 'Wechsel + Einlagerung', date: '2027-03-29', time: '09:00', name: 'Jürgen Groß', phone: '0170 1234567', email: 'kunde@example.com', plate: 'FB-AB 123', message: 'Bitte auch die Ventile prüfen.' };
       e.bookingCreated(b); e.bookingCancelled(b);
       setTimeout(() => process.exit(0), 1500);`;
     const log = execFileSync(process.execPath, ['-e', script], { cwd: ROOT, env, encoding: 'utf8' });

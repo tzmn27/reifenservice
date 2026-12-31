@@ -186,14 +186,15 @@ form.addEventListener('submit', async e => {
   e.preventDefault();
   if (state.busy || !state.day || !state.slot) return;
   const data = new FormData(form);
-  let ok = true;
-  for (const name of ['name', 'contact']) {
-    const input = form.elements[name];
-    const bad = !String(data.get(name) || '').trim();
-    input.setAttribute('aria-invalid', bad);
-    if (bad) ok = false;
-  }
-  if (!ok) return showMsg('Bitte Name und Telefon oder E-Mail angeben.', true);
+  const value = name => String(data.get(name) || '').trim();
+  const bad = {
+    name: value('name').length < 2,
+    phone: value('phone').replace(/\D/g, '').length < 6,
+    email: !form.elements.email.validity.valid,   // leer ist erlaubt
+  };
+  for (const name in bad) form.elements[name].setAttribute('aria-invalid', bad[name]);
+  if (bad.name || bad.phone) return showMsg('Bitte Name und Telefonnummer angeben.', true);
+  if (bad.email) return showMsg('Bitte die E-Mail-Adresse prüfen oder das Feld leer lassen.', true);
 
   state.busy = true; showMsg(''); render();
   try {
@@ -203,7 +204,8 @@ form.addEventListener('submit', async e => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         service: state.cfg.services[state.svc], date: state.day, time: state.slot,
-        name: data.get('name'), contact: data.get('contact'), plate: data.get('plate'),
+        name: data.get('name'), phone: data.get('phone'), email: data.get('email'),
+        plate: data.get('plate'), message: data.get('message'),
         website: data.get('website'),
       }),
     });

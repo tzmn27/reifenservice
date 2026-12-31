@@ -34,8 +34,10 @@ db.exec(`
     date       TEXT NOT NULL,          -- JJJJ-MM-TT
     time       TEXT NOT NULL,          -- HH:MM
     name       TEXT NOT NULL,
-    contact    TEXT NOT NULL,
+    phone      TEXT NOT NULL,
+    email      TEXT NOT NULL DEFAULT '',
     plate      TEXT NOT NULL DEFAULT '',
+    message    TEXT NOT NULL DEFAULT '',        -- Nachricht des Kunden
     status     TEXT NOT NULL DEFAULT 'confirmed',   -- confirmed | cancelled
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -45,15 +47,27 @@ db.exec(`
     expires INTEGER NOT NULL
   );
 `);
+// Ältere Datenbanken: Das gemeinsame Feld „Telefon oder E-Mail“ (contact) wird auf zwei Felder verteilt
+if (db.prepare('PRAGMA table_info(bookings)').all().some(c => c.name === 'contact')) {
+  db.exec(`
+    BEGIN IMMEDIATE;
+    ALTER TABLE bookings RENAME COLUMN contact TO phone;
+    ALTER TABLE bookings ADD COLUMN email TEXT NOT NULL DEFAULT '';
+    ALTER TABLE bookings ADD COLUMN message TEXT NOT NULL DEFAULT '';
+    UPDATE bookings SET email = phone, phone = '' WHERE phone LIKE '%@%';
+    COMMIT;
+  `);
+  console.log('[Datenbank] Felder für Telefon, E-Mail und Nachricht angelegt');
+}
 const push = createPush({ db, dataDir: DATA_DIR, contact: CFG.business.website.startsWith('https://') ? CFG.business.website : `mailto:${CFG.business.email}` });
 
 const q = {
   countSlot: db.prepare(`SELECT COUNT(*) AS n FROM bookings WHERE date = ? AND time = ? AND status = 'confirmed'`),
   monthCounts: db.prepare(`SELECT date, time, COUNT(*) AS n FROM bookings WHERE date LIKE ? AND status = 'confirmed' GROUP BY date, time`),
-  insert: db.prepare(`INSERT INTO bookings (ref, service, date, time, name, contact, plate) VALUES (?, ?, ?, ?, ?, ?, ?)`),
-  list: db.prepare(`SELECT id, ref, service, date, time, name, contact, plate, status, created_at FROM bookings WHERE date >= ? ORDER BY date, time, id`),
-  calendar: db.prepare(`SELECT ref, service, date, time, created_at FROM bookings WHERE status = 'confirmed' ORDER BY date, time, id`),
-  byId: db.prepare(`SELECT ref, service, date, time, name, contact, plate FROM bookings WHERE id = ?`),
+  insert: db.prepare(`INSERT INTO bookings (ref, service, date, time, name, phone, email, plate, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  list: db.prepare(`SELECT id, ref, service, date, time, name, phone, email, plate, message, status, created_at FROM bookings WHERE date >= ? ORDER BY date, time, id`),
+  calendar: db.prepare(`SELECT ref, service, date, time, message <> '' AS has_message, created_at FROM bookings WHERE status = 'confirmed' ORDER BY date, time, id`),
+  byId: db.prepare(`SELECT ref, service, date, time, name, phone, email, plate, message FROM bookings WHERE id = ?`),
   cancel: db.prepare(`UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'`),
   purge: db.prepare(`DELETE FROM bookings WHERE date < ?`),
   sessionGet: db.prepare(`SELECT expires FROM admin_sessions WHERE key = ?`),
@@ -220,6 +234,8 @@ function logout(req, res) {
 
 const pushDate = d => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+// Mehrzeiliger Text: Zeilenumbrüche bleiben, höchstens eine Leerzeile am Stück
+const cleanLines = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
 // ---------- Kalender-Abo ----------
 // Wer die Adresse kennt, sieht die Termine (ohne Kundendaten). Der geheime Teil liegt in data/ und lässt sich im Admin erneuern.
@@ -255,12 +271,14 @@ async function handleApi(req, res, url) {
     if (b.website) return send(res, 201, { ref: 'OK' });   // Honeypot: Bots bekommen scheinbaren Erfolg
 
     const service = clean(b.service, 60), date = clean(b.date, 10), time = clean(b.time, 5);
-    const name = clean(b.name, 100), contact = clean(b.contact, 120), plate = clean(b.plate, 15).toUpperCase();
+    const name = clean(b.name, 100), phone = clean(b.phone, 40), email = clean(b.email, 120);
+    const plate = clean(b.plate, 15).toUpperCase(), message = cleanLines(b.message, 500);
     const errors = [];
     if (!SERVICE_NAMES.includes(service)) errors.push('Leistung');
     if (!isValidDate(date) || !timesOn(date).includes(time)) errors.push('Termin');
     if (name.length < 2) errors.push('Name');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact) && !/^\+?[\d\s()/-]{6,}$/.test(contact)) errors.push('Telefon oder E-Mail');
+    if (!/^\+?[\d\s()/.-]+$/.test(phone) || phone.replace(/\D/g, '').length < 6) errors.push('Telefon');
+    if (email && !mailer.isEmail(email)) errors.push('E-Mail');
     if (errors.length) return send(res, 422, { error: `Bitte prüfen: ${errors.join(', ')}.` });
 
     if (rateLimited(clientIp(req))) return send(res, 429, { error: 'Zu viele Anfragen. Bitte ruf uns an.' });
@@ -273,13 +291,13 @@ async function handleApi(req, res, url) {
         return send(res, 409, { error: 'Dieser Termin ist leider nicht mehr frei. Bitte wähle eine andere Uhrzeit.' });
       }
       const ref = crypto.randomBytes(3).toString('hex').toUpperCase();
-      q.insert.run(ref, service, date, time, name, contact, plate);
+      q.insert.run(ref, service, date, time, name, phone, email, plate, message);
       db.exec('COMMIT');
       console.log(`[Buchung] ${ref} · ${date} ${time} · ${service}`);
-      emails.bookingCreated({ ref, service, date, time, name, contact, plate });   // läuft im Hintergrund
+      emails.bookingCreated({ ref, service, date, time, name, phone, email, plate, message });   // läuft im Hintergrund
       // Ohne Kundendaten: nur Termin und Leistung
       push.notifyAll({ title: 'Neue Buchung', body: `${pushDate(date)}, ${time} Uhr · ${service}`, tag: ref }).catch(e => console.error('[Push]', e.message));
-      return send(res, 201, { ref, service, date, time, mailConfirmation: mailer.enabled() && mailer.isEmail(contact) });
+      return send(res, 201, { ref, service, date, time, mailConfirmation: mailer.enabled() && email !== '' });
     } catch (e) {
       try { db.exec('ROLLBACK'); } catch {}
       throw e;

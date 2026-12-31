@@ -32,7 +32,7 @@ Eigener SMTP-Versand ohne Zusatzpakete (`mailer.js`). Zugangsdaten in `.env` (si
 
 | Anlass | Empfänger | Inhalt |
 |---|---|---|
-| Neue Buchung | Kunde (nur wenn E-Mail angegeben) | Bestätigung + Kalenderdatei (.ics, mit Erinnerung 2 h vorher) |
+| Neue Buchung | Kunde (nur wenn die freiwillige E-Mail angegeben ist) | Bestätigung + Kalenderdatei (.ics, mit Erinnerung 2 h vorher) |
 | Neue Buchung | Betrieb (`SHOP_EMAIL`) | alle Angaben, „Antworten“ geht direkt an den Kunden |
 | Storno im Admin | Kunde | Absage + Kalender-Absage |
 
@@ -60,7 +60,7 @@ Eigener SMTP-Versand ohne Zusatzpakete (`mailer.js`). Zugangsdaten in `.env` (si
 |---|---|---|
 | GET | `/api/config` | Leistungen, Uhrzeiten, Buchungszeitraum |
 | GET | `/api/availability?month=JJJJ-MM` | freie Uhrzeiten je Tag |
-| POST | `/api/bookings` | Termin buchen (JSON) |
+| POST | `/api/bookings` | Termin buchen (JSON): `service`, `date`, `time`, `name`, `phone`, freiwillig `email`, `plate`, `message` |
 | POST | `/api/admin/login`, `/api/admin/logout` | An- und Abmelden (Sitzungs-Cookie, 12 Stunden oder mit „Angemeldet bleiben“ 90 Tage) |
 | GET, POST, DELETE | `/api/admin/push` | Push-Schlüssel abfragen, Gerät an- und abmelden (Login) |
 | POST | `/api/admin/push/test` | Testnachricht an ein Gerät (Login) |

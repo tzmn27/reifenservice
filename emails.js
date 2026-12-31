@@ -49,7 +49,7 @@ function icsFile(b, cancelled = false) {
     `DTEND:${icsDate(end)}`,
     `SUMMARY:${icsText(`${b.service} – ${B.name}`)}`,
     `LOCATION:${icsText(B.address)}`,
-    `DESCRIPTION:${icsText(`Buchungsnummer ${b.ref}${b.plate ? `\nKennzeichen ${b.plate}` : ''}\nÄnderungen: ${B.phone}`)}`,
+    `DESCRIPTION:${icsText(`Buchungsnummer ${b.ref}${b.plate ? `\nKennzeichen ${b.plate}` : ''}${b.message ? `\nNachricht: ${b.message}` : ''}\nÄnderungen: ${B.phone}`)}`,
     `STATUS:${cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
     ...(cancelled ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Termin Reifenservice', 'TRIGGER:-PT2H', 'END:VALARM']),
     'END:VEVENT', 'END:VCALENDAR', '',
@@ -67,7 +67,7 @@ function calendarFeed(bookings) {
       return ['BEGIN:VEVENT', `UID:${b.ref}@${DOMAIN}`,
         `DTSTAMP:${icsDate(new Date(`${b.created_at.replace(' ', 'T')}Z`))}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`,
         `SUMMARY:${icsText(b.service)}`,
-        `DESCRIPTION:${icsText(`Buchungsnummer ${b.ref}\nName und Kontakt: ${B.website}/admin`)}`,
+        `DESCRIPTION:${icsText(`Buchungsnummer ${b.ref}${b.has_message ? '\nMit Nachricht vom Kunden' : ''}\nName, Telefon und Nachricht: ${B.website}/admin`)}`,
         'STATUS:CONFIRMED', 'END:VEVENT'];
     }),
     'END:VCALENDAR', '',
@@ -75,14 +75,15 @@ function calendarFeed(bookings) {
 }
 
 const signature = `\n\nViele Grüße\n${B.name}\n${B.address}\nTel. ${B.phone}\n${B.website}`;
+const messageBlock = b => b.message ? `\n\nNachricht:\n${b.message}` : '';
 
 function bookingCreated(b) {
   const when = `${longDate(b.date)}, ${b.time} Uhr`;
 
   // An den Kunden – nur wenn eine E-Mail-Adresse angegeben wurde
-  if (isEmail(b.contact)) {
+  if (isEmail(b.email)) {
     sendMail({
-      to: [b.contact],
+      to: [b.email],
       subject: `Terminbestätigung ${b.ref}: ${b.service} am ${longDate(b.date)}`,
       text:
 `Hallo ${b.name},
@@ -92,7 +93,7 @@ dein Termin ist eingetragen:
   Leistung:       ${b.service}
   Termin:         ${when}
   Kennzeichen:    ${b.plate || '–'}
-  Buchungsnummer: ${b.ref}
+  Buchungsnummer: ${b.ref}${messageBlock(b)}
 
 Adresse: ${B.address}
 
@@ -106,7 +107,7 @@ Musst du ihn verschieben oder absagen? Ruf uns an (${B.phone}) und nenne die Buc
   if (SHOP_EMAIL) {
     sendMail({
       to: [SHOP_EMAIL],
-      replyTo: isEmail(b.contact) ? b.contact : undefined,
+      replyTo: isEmail(b.email) ? b.email : undefined,
       subject: `Neuer Termin ${b.date} ${b.time}: ${b.service} – ${b.name}`,
       text:
 `Neue Online-Buchung
@@ -114,9 +115,10 @@ Musst du ihn verschieben oder absagen? Ruf uns an (${B.phone}) und nenne die Buc
   Termin:         ${when}
   Leistung:       ${b.service}
   Name:           ${b.name}
-  Kontakt:        ${b.contact}
+  Telefon:        ${b.phone}
+  E-Mail:         ${b.email || '–'}
   Kennzeichen:    ${b.plate || '–'}
-  Buchungsnummer: ${b.ref}
+  Buchungsnummer: ${b.ref}${messageBlock(b)}
 
 Alle Termine: ${B.website}/admin`,
       attachments: [{ filename: `termin-${b.ref}.ics`, type: 'text/calendar; charset=UTF-8; method=PUBLISH', content: icsFile(b) }],
@@ -125,9 +127,9 @@ Alle Termine: ${B.website}/admin`,
 }
 
 function bookingCancelled(b) {
-  if (!isEmail(b.contact)) return;
+  if (!isEmail(b.email)) return;
   sendMail({
-    to: [b.contact],
+    to: [b.email],
     subject: `Termin ${b.ref} abgesagt: ${longDate(b.date)}, ${b.time} Uhr`,
     text:
 `Hallo ${b.name},
