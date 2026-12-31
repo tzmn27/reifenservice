@@ -8,7 +8,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const CFG = require('./config');
-const SERVICE_NAMES = CFG.services.map(s => s.name);
+const BOOKABLE = CFG.services.filter(s => s.bookable !== false);   // online buchbare Leistungen
+const SERVICE_NAMES = BOOKABLE.map(s => s.name);
 const emails = require('./emails');
 const mailer = require('./mailer');
 const { runBackup } = require('./backup');
@@ -237,7 +238,7 @@ async function handleApi(req, res, url) {
   // Öffentliche Konfiguration
   if (req.method === 'GET' && url.pathname === '/api/config') {
     const win = bookingWindow();
-    return send(res, 200, { services: SERVICE_NAMES, descriptions: CFG.services.map(s => s.description || ''), timesByDay: CFG.timesByDay, from: win.from, to: win.to });
+    return send(res, 200, { services: SERVICE_NAMES, slugs: BOOKABLE.map(s => s.slug || ''), descriptions: BOOKABLE.map(s => s.description || ''), timesByDay: CFG.timesByDay, from: win.from, to: win.to });
   }
 
   // Freie Uhrzeiten eines Monats
@@ -354,13 +355,15 @@ const TEMPLATE_VALUES = {
   phoneLink: B.phone.replace(/[^\d+]/g, ''),
   email: B.email,
   tagline: B.tagline,
-  metaServices: SERVICE_NAMES.join(', '),
+  metaDescription: B.description,
   pricesFrom: CFG.pricesValidFrom,
   reviewsUrl: R.url,
   reviewsRating: R.rating,
   reviewsCount: R.count,
   reviewsAsOf: R.asOf,
 };
+const jsonLd = data => JSON.stringify(data).replace(/</g, '\\u003c');   // kein </script> aus Texten möglich
+const servicePath = s => `/leistungen/${s.slug}`;
 // Angaben für Google in maschinenlesbarer Form (schema.org). Ohne Sterne: Für Bewertungen über den eigenen Betrieb lässt Google das nicht zu.
 function businessData() {
   const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -379,9 +382,12 @@ function businessData() {
     telephone: B.phone.replace(/[^\d+]/g, '').replace(/^0/, '+49'), email: B.email,
     address: { '@type': 'PostalAddress', streetAddress: B.street, postalCode: B.zipCity.match(/^\d{5}/)?.[0], addressLocality: CITY, addressCountry: 'DE' },
     hasMap: R.url,
+    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Leistungen', itemListElement: CFG.services.map(s => ({
+      '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name, description: s.description, ...(s.slug ? { url: B.website + servicePath(s) } : {}) },
+    })) },
     ...(hours.length && !hours.includes(null) ? { openingHoursSpecification: hours } : {}),
   };
-  return JSON.stringify(data).replace(/</g, '\\u003c');   // kein </script> aus Texten möglich
+  return jsonLd(data);
 }
 // Preistabellen und enthaltene Arbeiten einer Leistung
 function serviceDetails(s) {
@@ -390,9 +396,47 @@ function serviceDetails(s) {
     '<thead><tr><th scope="col">Reifengröße</th><th scope="col">Pro Reifen</th><th scope="col">Pro Satz (4)</th></tr></thead>' +
     `<tbody>${t.rows.map(([size, one, set]) => `<tr><th scope="row">${esc(size)}</th><td>${esc(one)}</td><td>${esc(set)}</td></tr>`).join('')}</tbody></table>`).join('');
   const included = s.included?.length
-    ? `<div class="included"><h3>Im Preis enthalten</h3><ul>${s.included.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+    ? `<div class="included"><p class="included-title">Im Preis enthalten</p><ul>${s.included.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
     : '';
   return tables + included;
+}
+// Links unter einer Leistung auf der Startseite
+function serviceLinks(s) {
+  const links = [
+    s.bookable === false && `<a href="tel:${TEMPLATE_VALUES.phoneLink}">Jetzt anrufen: ${esc(B.phone)}</a>`,
+    s.slug && s.page && `<a href="${servicePath(s)}">Mehr zu ${esc(s.page.title)}</a>`,
+  ].filter(Boolean);
+  return links.length ? `<p class="s-links">${links.join('')}</p>` : '';
+}
+// Eigene Seite je Leistung, Vorlage: templates/leistung.html
+const SERVICE_PAGES = new Map(CFG.services.filter(s => s.slug && s.page).map(s => [servicePath(s), s]));
+// Text für die Google-Suche: Ort und Preis zuerst, weil Google nach etwa 155 Zeichen abschneidet
+function serviceMeta(s) {
+  const text = `${s.page.title} in ${PLACE}${/\d/.test(s.price || '') ? `: ${s.price}` : ''}. ${s.description}`;
+  const action = s.bookable === false ? ` Telefon ${B.phone}` : ' Termin online buchen.';
+  return text.length + action.length <= 155 ? text + action : text;
+}
+function servicePage(s) {
+  const url = B.website + servicePath(s), call = s.bookable === false;
+  const values = {
+    pageName: s.name, pageTitle: s.page.title, pagePath: servicePath(s), pagePrice: s.price ? `Preis: ${s.price}` : '',
+    pageMeta: serviceMeta(s),
+  };
+  const html = {
+    pageBody: s.page.text.map(t => `<p>${esc(t)}</p>`).join('\n  ') + serviceDetails(s) +
+      `<p class="page-actions">${call ? '' : `<a href="/?leistung=${s.slug}#termin" class="btn btn-primary">Termin buchen</a>`}` +
+      `<a href="tel:${TEMPLATE_VALUES.phoneLink}" class="btn ${call ? 'btn-primary' : 'btn-ghost'}">${call ? 'Jetzt anrufen' : 'Anrufen'}</a></p>` +
+      (s.page.faq || []).map(([q, a]) => `<h2>${esc(q)}</h2><p>${esc(a)}</p>`).join('\n  '),
+    pageOthers: [...SERVICE_PAGES.values()].filter(o => o !== s).map(o => `<li><a href="${servicePath(o)}">${esc(o.page.title)}</a></li>`).join(''),
+    pageData: jsonLd({ '@context': 'https://schema.org', '@graph': [
+      { '@type': 'Service', name: s.page.title, serviceType: s.name, description: s.description, url, provider: { '@type': 'TireShop', '@id': `${B.website}/#betrieb`, name: B.name, image: `${B.website}/vorschau.png`, telephone: B.phone.replace(/[^\d+]/g, '').replace(/^0/, '+49'), address: { '@type': 'PostalAddress', streetAddress: B.street, postalCode: B.zipCity.match(/^\d{5}/)?.[0], addressLocality: CITY, addressCountry: 'DE' } } },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Startseite', item: `${B.website}/` },
+        { '@type': 'ListItem', position: 2, name: s.page.title, item: url },
+      ] },
+    ] }),
+  };
+  return renderHtml(fs.readFileSync(path.join(__dirname, 'templates', 'leistung.html'), 'utf8'), values, html);
 }
 const TEMPLATE_HTML = {
   businessData: businessData(),
@@ -414,9 +458,9 @@ const TEMPLATE_HTML = {
   ticker: CFG.services.map(s => `<span>${esc(s.short || s.name)}</span>`).join(''),
   serviceList: CFG.services.map((s, i) =>
     // Zugeklappt: Name und Preis. Aufgeklappt: Beschreibung, Preistabellen, enthaltene Arbeiten.
-    `<li><details><summary><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="s-name">${esc(s.name)}</span>` +
+    `<li><details><summary><span class="num">${String(i + 1).padStart(2, '0')}</span><h3 class="s-name">${esc(s.name)}</h3>` +
     `<span class="s-price">${esc(s.price || '')}</span></summary>` +
-    `<div class="s-details"><p class="s-desc">${esc(s.description || '')}</p>${serviceDetails(s)}</div></details></li>`).join('\n      '),
+    `<div class="s-details"><p class="s-desc">${esc(s.description || '')}</p>${serviceDetails(s)}${serviceLinks(s)}</div></details></li>`).join('\n      '),
   reviewList: R.items.map(r =>
     `<li><blockquote>„${esc(r.text)}“</blockquote><p class="review-name">${esc(r.name)}</p></li>`).join('\n      '),
   photoList: R.photos.length
@@ -434,11 +478,12 @@ function versioned(file) {
     return `/${file}?v=${hash}`;
   } catch { return `/${file}`; }
 }
-function renderHtml(html) {
+function renderHtml(html, values = {}, blocks = {}) {
+  const V = { ...TEMPLATE_VALUES, ...values }, H = { ...TEMPLATE_HTML, ...blocks };
   return html
     .replace(/(href|src)="\/?([\w-]+\.(?:css|js))"/g, (m, attr, file) => `${attr}="${versioned(file)}"`)
-    .replace(/\{\{\{\s*(\w+)\s*\}\}\}/g, (m, k) => k in TEMPLATE_HTML ? TEMPLATE_HTML[k] : m)
-    .replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => k in TEMPLATE_VALUES ? esc(TEMPLATE_VALUES[k]) : m);
+    .replace(/\{\{\{\s*(\w+)\s*\}\}\}/g, (m, k) => k in H ? H[k] : m)
+    .replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => k in V ? esc(V[k]) : m);
 }
 
 function serveFile(res, file) {
@@ -469,7 +514,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow:\n\nSitemap: ${B.website}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'no-cache' });
     if (url.pathname === '/sitemap.xml') return send(res, 200,
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      ['/', '/impressum.html', '/datenschutz.html'].map(p => `  <url><loc>${esc(B.website + p)}</loc></url>\n`).join('') + '</urlset>\n',
+      ['/', ...SERVICE_PAGES.keys(), '/impressum.html', '/datenschutz.html'].map(p => `  <url><loc>${esc(B.website + p)}</loc></url>\n`).join('') + '</urlset>\n',
       'application/xml; charset=utf-8', { 'Cache-Control': 'no-cache' });
 
     // Beschreibung der Admin-App für „Zum Home-Bildschirm“
@@ -489,6 +534,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Methode nicht erlaubt', 'text/plain; charset=utf-8');
+    const service = SERVICE_PAGES.get(url.pathname);
+    if (service) return send(res, 200, servicePage(service), TYPES['.html'], { 'Cache-Control': 'no-cache' });
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith('/')) p += 'index.html';
     const file = path.join(PUBLIC_DIR, path.normalize(p));

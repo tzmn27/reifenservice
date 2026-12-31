@@ -1,6 +1,6 @@
 # Systemdokumentation – E.M Reifenservice
 
-Stand: 30.12.2026. Beschreibt, was wo läuft, warum es so gebaut ist und wie man es betreibt.
+Stand: 31.12.2026. Beschreibt, was wo läuft, warum es so gebaut ist und wie man es betreibt.
 Entwickler-Details (API, Mailtest, lokaler Start) stehen in der [README](README.md).
 
 **Pflege:** Jede Änderung an Technik, Server, Cloudflare, DNS oder Konten kommt im selben Commit hier hinein, dazu eine Zeile ins [Änderungsprotokoll](#12-änderungsprotokoll). Passwörter und Tokens gehören nie in diese Datei, nur der Ort, an dem sie liegen.
@@ -98,6 +98,7 @@ Node.js ohne fremde Pakete, Daten in SQLite (`node:sqlite`), Seite in einfachem 
 | `backup.js` | tägliche Sicherung |
 | `push.js` | Push-Nachrichten an die Admin-App, Test mit `node dev/test-push.js` |
 | `emails.js`, `mailer.js` | Mailtexte mit Kalenderdatei, SMTP-Versand |
+| `templates/leistung.html` | Vorlage für die Seiten der einzelnen Leistungen |
 | `public/`, `admin/` | Webseite, Admin-Seite. Schriften (Barlow, SIL OFL) liegen in `public/fonts` |
 | `dev/` | Testpostfach und Mailtest, wird nicht auf den Server übertragen |
 | `compose.yaml`, `Dockerfile`, `deploy.sh` | Betrieb und Übertragung auf den Server |
@@ -112,7 +113,7 @@ Node.js ohne fremde Pakete, Daten in SQLite (`node:sqlite`), Seite in einfachem 
 | Vorlauf / Zeitraum | mindestens 60 Minuten / aktueller Monat plus 3 |
 | Löschung alter Buchungen (`retentionDays`) | 90 Tage nach dem Termin |
 
-Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay`. Bei Änderungen beides anpassen. Jede Leistung in `services` ist auch buchbar. Die Preise (in `services`) und die Google-Bewertungen (`reviews`) werden von Hand gepflegt, es gibt keine Verbindung zu Google.
+Die angezeigten Öffnungszeiten (`business.hours`) sind getrennt von `timesByDay`. Bei Änderungen beides anpassen. Jede Leistung in `services` ist auch buchbar, außer mit `bookable: false` (Pannenhilfe, nur per Telefon). Die Preise (in `services`) und die Google-Bewertungen (`reviews`) werden von Hand gepflegt, es gibt keine Verbindung zu Google.
 
 **Umgebungsvariablen** (`.env`, Vorlage `.env.example`):
 
@@ -136,6 +137,8 @@ Zu den Nachrichten: Abmelden schaltet sie auf dem Gerät aus. Nach dem Ablauf de
 
 **Suchmaschinen (SEO):** Seitentitel, Beschreibung, Canonical, Vorschau beim Teilen und die Betriebsangaben für Google (schema.org `TireShop`) entstehen aus `config.js`, ebenso `/robots.txt` und `/sitemap.xml`. `/index.html` leitet auf `/` um.
 
+- **Leistungsseiten:** Jede Leistung mit `slug` und `page` in `services` hat eine eigene Seite, z. B. `/leistungen/reifenmontage`, und steht damit in der Sitemap. `slug` nach dem Livegang nicht mehr ändern, sonst laufen Google-Treffer ins Leere. Preise in den Fragen (`page.faq`) sind Text und müssen bei Änderungen mit angepasst werden.
+- `business.description` ist der Text unter dem Google-Treffer der Startseite.
 - `headline` steht im Seitentitel und über der großen Überschrift.
 - `hours` in der Form „Mo–Fr 16:30–22:00“ schreiben, sonst fehlen die Zeiten in den Angaben für Google (Hinweis `[SEO]` im Log).
 - `public/vorschau.png` (1200 × 630) ist ein festes Bild mit Name, Leistung und Ort. Ändert sich etwas davon, neu erstellen.
@@ -207,7 +210,7 @@ Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
 
 Vor dem Livegang:
 
-- [ ] Impressum: Eduard fragen, ob es eine Umsatzsteuer-ID oder Wirtschafts-ID gibt und ob er bei der Handwerkskammer eingetragen ist. Dann `vatId`, `chamber`, `profession` in `config.js` ausfüllen
+- [ ] Impressum: Eduard ist Kleingewerbe ohne Umsatzsteuer-ID (Stand 31.12.2026). Noch fragen, ob er eine Wirtschafts-ID hat (dann `vatId`) und ob er bei der Handwerkskammer eingetragen ist (dann `chamber`, `profession` in `config.js`)
 - [ ] Impressum und Datenschutzerklärung von Eduard bestätigen und möglichst rechtlich prüfen lassen
 - [ ] Auftragsverarbeitungsvertrag zwischen Eduard und dem Betreiber des Homeservers
 - [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und den Mailanbieter ergänzen
@@ -219,6 +222,7 @@ Vor dem Livegang:
 - [ ] Zustimmung der fünf Kunden einholen, deren Bewertungen auf der Seite stehen. Kundenfotos nur mit Zustimmung ergänzen
 - [ ] Admin-App auf Eduards iPhone einrichten und testen, auch die Anmeldung über Cloudflare Access in der App
 - [ ] Kalender auf Eduards iPhone abonnieren und mit einer Testbuchung prüfen (Zugang von außen ist seit 27.12.2026 frei)
+- [ ] Texte der Leistungsseiten (`page` in `config.js`) von Eduard bestätigen lassen, vor allem Pannenhilfe: Kommt er zum Kunden, in welchem Umkreis, zu welchen Zeiten, zu welchem Preis?
 
 Nach dem Livegang:
 
@@ -264,4 +268,5 @@ Später:
 | 27.12.2026 | Kalender-Abo für neue Buchungen. Suchmaschinen: Titel, Überschrift, Betriebsangaben, robots.txt, Sitemap, Vorschaubild, Website-Symbol | `028cdd2` |
 | 27.12.2026 | Cloudflare Access: `/kalender` für das Kalender-Abo freigegeben | `62604a1` |
 | 27.12.2026 | Kalender-Abo: Anleitung statt Knopf auf Android | `7f340d7` |
-| 30.12.2026 | Preise für Räderwechsel, Einlagerung und Reifenreparatur | dieser Commit |
+| 30.12.2026 | Preise für Räderwechsel, Einlagerung und Reifenreparatur | `5581923` |
+| 31.12.2026 | Urlaub 09.01. bis 15.01.2027, Pannenhilfe als Leistung, eigene Seiten je Leistung für Suchmaschinen | dieser Commit |

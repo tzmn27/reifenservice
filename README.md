@@ -19,7 +19,7 @@ npm start                 # http://localhost:5173
 Alle Betriebsdaten stehen **nur** in `config.js` und werden automatisch in Webseite, Admin-Seite und E-Mails eingesetzt:
 
 - `business`: Name, Ort, Adresse, Telefon, WhatsApp, E-Mail, Website, Öffnungszeiten, Satz unter der Überschrift
-- `services`: Leistungen mit Name, Beschreibung, Preis und optional Preistabellen (`tables`) und enthaltenen Arbeiten (`included`) (Abschnitt „Leistungen“, Laufband, Buchungsformular und Mails)
+- `services`: Leistungen mit Name, Beschreibung, Preis und optional Preistabellen (`tables`) und enthaltenen Arbeiten (`included`) (Abschnitt „Leistungen“, Laufband, Buchungsformular und Mails), dazu `slug` und `page` für die eigene Seite unter `/leistungen/…` und `bookable: false` für Leistungen ohne Online-Buchung
 - `reviews`: Google-Bewertungen (ab zwei Einträgen als Karussell) und Kundenfotos (Dateien in `public/bilder`)
 
 In den HTML-Dateien stehen dafür Platzhalter wie `{{name}}` (Text) oder `{{{serviceList}}}` (fertiges HTML), die der Server beim Ausliefern ersetzt (`renderHtml` in `server.js`). Texte, die nur einmal vorkommen (z. B. „So läuft's“), stehen direkt in `public/index.html`.

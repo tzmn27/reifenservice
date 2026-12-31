@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{pageTitle}} in {{place}} – {{name}}</title>
+<meta name="description" content="{{pageMeta}}">
+<link rel="canonical" href="{{website}}{{pagePath}}">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="{{name}}">
+<meta property="og:title" content="{{pageTitle}} in {{place}}">
+<meta property="og:description" content="{{pageMeta}}">
+<meta property="og:url" content="{{website}}{{pagePath}}">
+<meta property="og:image" content="{{website}}/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{{pageData}}}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"></span>{{name}}</a>
+    <a href="/" class="back-link">Zur Startseite</a>
+  </div>
+</header>
+
+<main class="wrap legal service-page">
+  <p class="crumbs"><a href="/">Startseite</a> › <a href="/#leistungen">Leistungen</a> › {{pageName}}</p>
+  <h1>{{pageTitle}} <span class="eyebrow">in {{place}}</span></h1>
+  <p class="page-price">{{pagePrice}}</p>
+  {{{pageBody}}}
+
+  <h2>Adresse und Öffnungszeiten</h2>
+  <address>{{name}}<br>{{street}}<br>{{zipCity}}</address>
+  <p>{{{hours}}}</p>
+  <p>Telefon: <a href="tel:{{phoneLink}}">{{phone}}</a></p>
+
+  <h2>Weitere Leistungen</h2>
+  <ul>{{{pageOthers}}}</ul>
+</main>
+
+<footer class="wrap site-footer">
+  <div class="footer-inner">
+    <div class="logo footer-logo">{{name}}</div>
+    <address>{{street}}<br>{{zipCity}}</address>
+    <div><a href="tel:{{phoneLink}}">{{phone}}</a><br><a href="mailto:{{email}}">{{email}}</a></div>
+    <div><a href="/impressum.html">Impressum</a><br><a href="/datenschutz.html">Datenschutz</a></div>
+  </div>
+</footer>
+</body>
+</html>

@@ -25,6 +25,8 @@ module.exports = {
     ],
     // Wichtigste Leistungen: steht vor dem Ort im Seitentitel (Google) und über der großen Überschrift
     headline: 'Reifenwechsel & Reifenmontage',
+    // Text unter dem Link in der Google-Suche, höchstens etwa 155 Zeichen
+    description: 'Reifenmontage, Räderwechsel, Einlagerung, Reifenreparatur und Pannenhilfe in Grünberg-Weitershain. Preise ansehen und Termin online buchen.',
     // Ein Satz unter der großen Überschrift
     tagline: "Platt? Wir machen's glatt!",
   },
@@ -32,6 +34,9 @@ module.exports = {
   // ---------- Leistungen ----------
   // Nur hier pflegen: gilt für den Abschnitt „Leistungen“, das Laufband, das Buchungsformular und die Mails.
   // short: Kurzname für das Laufband unter der Überschrift (optional)
+  // bookable: false = nicht online buchbar, nur telefonisch
+  // slug und page: eigene Seite der Leistung für Google, z. B. /leistungen/reifenmontage. slug danach nicht mehr ändern.
+  // Preise in page.faq stehen als Text da: bei einer Preisänderung mit anpassen.
   // tables und included (optional): Preistabellen und enthaltene Arbeiten, stehen direkt unter der Leistung.
   // rows: [Bezeichnung, pro Reifen, pro Satz (4)]. Ändert sich der kleinste Montagepreis, auch „ab …“ anpassen.
   pricesValidFrom: '01.12.2026',
@@ -52,12 +57,128 @@ module.exports = {
         ] },
       ],
       included: ['Reifen abziehen', 'Reifen aufziehen', 'Räder wuchten', 'Neue Gummiventile'],
+      slug: 'reifenmontage',
+      page: {
+        title: 'Reifenmontage',
+        text: [
+          'Wir ziehen die alten Reifen von deinen Felgen, montieren die neuen und wuchten die Räder. Neue Gummiventile sind im Preis enthalten.',
+          'Der Preis richtet sich nach der Reifengröße. Für Runflat-Reifen kommt ein Aufpreis dazu, weil ihre Flanken steifer sind und die Montage aufwendiger ist.',
+        ],
+        faq: [
+          ['Was kostet die Reifenmontage?', 'Ab 15,00 € pro Reifen, also ab 60,00 € für einen Satz mit 4 Reifen. Alle Preise stehen oben in der Tabelle.'],
+          ['Warum müssen Räder gewuchtet werden?', 'Ungleich verteiltes Gewicht macht sich als Vibration im Lenkrad bemerkbar und nutzt Reifen und Fahrwerk schneller ab. Beim Wuchten wird es mit kleinen Gewichten ausgeglichen.'],
+          ['Woran erkenne ich die Zollgröße?', 'An der Zahl hinter dem R auf der Reifenflanke. Bei 205/55 R 16 sind es 16 Zoll.'],
+        ],
+      },
     },
-    { name: 'Altreifenentsorgung', short: 'Entsorgung', description: 'Wir entsorgen deine alten Reifen. Ein Satz mit 4 Reifen kostet 20,00 €.', price: '5,00 € pro Reifen' },
-    { name: 'Räderwechsel', description: 'Reifenwechsel zur neuen Saison: Wir tauschen komplette Räder, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.', price: '20,00 € pro Satz (4)' },
-    { name: 'Einlagerung', description: 'Wir lagern deine Räder bis zur nächsten Saison.', price: '50,00 € pro Satz und Saison' },
-    { name: 'Reifenreparatur', short: 'Reparatur', description: 'Loch im Reifen? Wir sehen ihn uns an und flicken ihn, wenn es sicher möglich ist.', price: '20,00 € pro Reifen' },
-    { name: 'Neureifen / Beratung', short: 'Neureifen', description: 'Beratung zu Größe, Marke und Saison.', price: 'auf Anfrage' },
+    {
+      name: 'Altreifenentsorgung', short: 'Entsorgung',
+      description: 'Wir entsorgen deine alten Reifen. Ein Satz mit 4 Reifen kostet 20,00 €.',
+      price: '5,00 € pro Reifen',
+      slug: 'altreifenentsorgung',
+      page: {
+        title: 'Altreifen entsorgen',
+        text: [
+          'Alte Reifen gehören nicht in den Hausmüll. Bei uns kannst du sie abgeben, wir kümmern uns um die Entsorgung.',
+          'Am einfachsten geht das zusammen mit der Montage neuer Reifen: Dann bleiben die alten gleich hier.',
+        ],
+        faq: [
+          ['Was kostet es, Altreifen zu entsorgen?', '5,00 € pro Reifen, ein Satz mit 4 Reifen kostet 20,00 €.'],
+          ['Wann ist ein Reifen reif für die Entsorgung?', 'Spätestens bei weniger als 1,6 mm Profil darf er nicht mehr gefahren werden. Auch Risse, Beulen oder Schäden an der Flanke sind ein Grund, ihn auszutauschen.'],
+        ],
+      },
+    },
+    {
+      name: 'Räderwechsel',
+      description: 'Reifenwechsel zur neuen Saison: Wir tauschen komplette Räder, zum Beispiel Sommer gegen Winter. Die Reifen bleiben auf den Felgen.',
+      price: '20,00 € pro Satz (4)',
+      slug: 'raederwechsel',
+      page: {
+        title: 'Räderwechsel und Reifenwechsel',
+        text: [
+          'Zweimal im Jahr steht der Wechsel an: Winterräder runter, Sommerräder drauf, oder umgekehrt. Wir tauschen alle vier Räder komplett mit Felge.',
+          'Umgangssprachlich heißt das meist Reifenwechsel. Müssen dagegen neue Reifen auf deine Felgen gezogen werden, ist das eine Reifenmontage.',
+        ],
+        faq: [
+          ['Was kostet der Räderwechsel?', '20,00 € für einen Satz mit 4 Rädern.'],
+          ['Wann sollte ich auf Winterreifen wechseln?', 'Als Faustregel gilt „von O bis O“, also von Oktober bis Ostern. In Deutschland gibt es kein festes Datum: Bei Glatteis, Schneeglätte, Schneematsch, Eis- oder Reifglätte sind Winterreifen Pflicht.'],
+          ['Wie viel Profil brauchen meine Reifen?', 'Vorgeschrieben sind mindestens 1,6 mm. Empfohlen werden oft 3 mm bei Sommerreifen und 4 mm bei Winterreifen.'],
+          ['Muss ich die Radschrauben nachziehen?', 'Lass den festen Sitz nach etwa 50 Kilometern prüfen. Das wird nach jedem Räderwechsel empfohlen.'],
+        ],
+      },
+    },
+    {
+      name: 'Einlagerung',
+      description: 'Wir lagern deine Räder bis zur nächsten Saison.',
+      price: '50,00 € pro Satz und Saison',
+      slug: 'einlagerung',
+      page: {
+        title: 'Reifen einlagern',
+        text: [
+          'Kein Platz in Keller oder Garage? Wir lagern deine Sommer- oder Winterräder, bis du sie wieder brauchst.',
+          'Das passt gut zum Räderwechsel: Du kommst mit dem einen Satz und fährst mit dem anderen nach Hause.',
+        ],
+        faq: [
+          ['Was kostet die Einlagerung?', '50,00 € pro Satz und Saison.'],
+          ['Kann ich Räderwechsel und Einlagerung verbinden?', 'Ja. Buche online den Räderwechsel und sag uns vor Ort oder am Telefon, dass wir den anderen Satz einlagern sollen.'],
+        ],
+      },
+    },
+    {
+      name: 'Reifenreparatur', short: 'Reparatur',
+      description: 'Loch im Reifen? Wir sehen ihn uns an und flicken ihn, wenn es sicher möglich ist.',
+      price: '20,00 € pro Reifen',
+      slug: 'reifenreparatur',
+      page: {
+        title: 'Reifenreparatur',
+        text: [
+          'Eine Schraube oder ein Nagel im Reifen heißt nicht immer, dass du einen neuen brauchst. Wir sehen uns den Schaden an und sagen dir ehrlich, ob sich der Reifen sicher flicken lässt.',
+          'Zieh einen Fremdkörper am besten nicht selbst heraus, sonst verliert der Reifen die Luft oft sofort.',
+        ],
+        faq: [
+          ['Was kostet es, einen Reifen zu flicken?', '20,00 € pro Reifen.'],
+          ['Welche Schäden lassen sich nicht reparieren?', 'Schäden an der Flanke oder an der Schulter des Reifens. Auch ein Reifen, der ohne Luft gefahren wurde, ist oft innen beschädigt und muss dann ersetzt werden.'],
+          ['Mein Reifen verliert langsam Luft, was kann das sein?', 'Häufig ist es ein kleiner Fremdkörper im Profil, ein undichtes Ventil oder eine undichte Stelle an der Felge. Lass es bald prüfen und fahr nicht mit zu wenig Luft.'],
+        ],
+      },
+    },
+    {
+      name: 'Neureifen / Beratung', short: 'Neureifen',
+      description: 'Beratung zu Größe, Marke und Saison.',
+      price: 'auf Anfrage',
+      slug: 'neureifen',
+      page: {
+        title: 'Neue Reifen und Beratung',
+        text: [
+          'Sommer-, Winter- oder Ganzjahresreifen, Marke oder günstig? Wir beraten dich, was zu deinem Auto und deiner Fahrweise passt.',
+          'Bring am besten den Fahrzeugschein mit oder halte die Reifengröße bereit.',
+        ],
+        faq: [
+          ['Wo finde ich meine Reifengröße?', 'Seitlich auf dem Reifen, zum Beispiel 205/55 R 16. Im Fahrzeugschein steht sie in den Feldern 15.1 und 15.2.'],
+          ['Wie alt ist mein Reifen?', 'Das zeigt die DOT-Nummer auf der Flanke. Die letzten vier Ziffern stehen für Woche und Jahr: 2324 heißt Woche 23 im Jahr 2024.'],
+          ['Sind Ganzjahresreifen eine gute Wahl?', 'Für wenige Kilometer und milde Winter oft ja. Wer viel fährt oder häufig auf Schnee unterwegs ist, fährt mit Sommer- und Winterreifen meist besser.'],
+        ],
+      },
+    },
+    {
+      name: 'Pannenhilfe',
+      description: 'Reifenpanne unterwegs? Ruf uns an und sag uns, wo du stehst.',
+      price: 'auf Anfrage',
+      bookable: false,   // nicht im Buchungsformular, stattdessen Hinweis auf das Telefon
+      slug: 'pannenhilfe',
+      page: {
+        title: 'Pannenhilfe bei Reifenpanne',
+        text: [
+          'Reifen platt und du kommst nicht weiter? Ruf uns an und sag uns, wo du stehst, welches Auto du fährst und welche Reifengröße du hast. Wir sagen dir gleich, ob und wann wir helfen können.',
+          'Die Reifengröße steht seitlich auf dem Reifen, zum Beispiel 205/55 R 16.',
+        ],
+        faq: [
+          ['Was tun bei einer Reifenpanne?', 'Warnblinker einschalten, möglichst weit rechts halten und die Warnweste anziehen. Stell das Warndreieck auf und warte abseits der Fahrbahn, auf der Autobahn hinter der Leitplanke. Ruf dann an. Bei Gefahr oder Verletzten wähle die 112.'],
+          ['Kann ich mit einem platten Reifen weiterfahren?', 'Nein, dabei gehen Reifen und oft auch die Felge kaputt. Nur Reifen mit Notlaufeigenschaften (Runflat) erlauben ein kurzes, langsames Weiterfahren nach Vorgabe des Herstellers.'],
+          ['Was kostet die Pannenhilfe?', 'Das hängt von Ort und Aufwand ab. Den Preis nennen wir dir am Telefon.'],
+        ],
+      },
+    },
   ],
 
   // ---------- Kundenbewertungen ----------
@@ -104,6 +225,8 @@ module.exports = {
   closedDates: [
     '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31',
     '2027-01-01',
+    // Urlaub 09.01. bis 15.01.2027
+    '2027-01-09', '2027-01-10', '2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15',
   ],
 
   // Mindestvorlauf für Buchungen am selben Tag (Minuten)

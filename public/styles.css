@@ -123,12 +123,15 @@ h1, h2, h3 { margin: 0; }
 /* Aufgeklappte Details einer Leistung */
 .s-details { padding: 0 0 32px 60px; display: flex; flex-direction: column; gap: 32px; }
 .price-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 17px; font-variant-numeric: tabular-nums; }
-.price-table caption, .included h3 { font-family: var(--cond); font-size: 22px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; text-align: left; padding-bottom: 10px; }
+.price-table caption, .included-title { font-family: var(--cond); font-size: 22px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; text-align: left; padding-bottom: 10px; }
 .price-table th, .price-table td { padding: 14px 0; border-top: 1px solid var(--line); text-align: right; }
 .price-table th:first-child { text-align: left; }
 .price-table thead th { font-size: 14px; font-weight: 500; color: var(--dim); }
 .price-table tbody th { font-weight: 500; }
 .price-table td { font-weight: 600; }
+.included-title { margin: 0; }
+.s-links { margin: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.s-links a { color: var(--accent); font-weight: 500; text-decoration: underline; }
 .included ul { display: flex; flex-wrap: wrap; gap: 10px 28px; list-style: none; margin: 0; padding: 0; color: var(--muted); }
 .included li::before { content: '✓'; color: var(--accent); margin-right: 8px; }
 
@@ -282,3 +285,13 @@ h1, h2, h3 { margin: 0; }
 .legal address { font-style: normal; }
 .legal a { color: var(--text); text-decoration: underline; }
 .legal-box { border: 1px solid var(--accent); padding: 16px 20px; color: var(--text); }
+
+/* Seiten der einzelnen Leistungen */
+.crumbs { font-size: 14px; }
+.service-page h1 .eyebrow { display: block; font-size: 24px; font-weight: 500; line-height: 1.3; margin: 10px 0 0; }
+.service-page .page-price { color: var(--text); font-size: 20px; font-weight: 600; }
+.service-page .price-table, .service-page .included { margin: 28px 0; color: var(--text); }
+.service-page .included ul { padding: 0; }
+.service-page .page-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+.service-page .page-actions a { text-decoration: none; }
+.service-page .page-actions .btn-primary { color: #111; }

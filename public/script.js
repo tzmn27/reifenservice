@@ -233,6 +233,8 @@ el('book-another').addEventListener('click', () => {
 (async () => {
   try {
     state.cfg = await api('/api/config');
+    // Von der Seite einer Leistung (/?leistung=…): diese gleich auswählen
+    state.svc = Math.max(0, state.cfg.slugs.indexOf(new URLSearchParams(location.search).get('leistung') || '-'));
     const from = parse(state.cfg.from);
     state.view = new Date(from.getFullYear(), from.getMonth(), 1);
     render();
