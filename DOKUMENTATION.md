@@ -210,19 +210,14 @@ Server-Befehle in `~/reifenservice`, vorher `ssh thomas@192.168.178.146`.
 
 Vor dem Livegang:
 
-- [ ] Impressum: Eduard ist Kleingewerbe ohne Umsatzsteuer-ID (Stand 31.12.2026). Noch fragen, ob er eine Wirtschafts-ID hat (dann `vatId`) und ob er bei der Handwerkskammer eingetragen ist (dann `chamber`, `profession` in `config.js`)
-- [ ] Impressum und Datenschutzerklärung von Eduard bestätigen und möglichst rechtlich prüfen lassen
+- [ ] Impressum und Datenschutzerklärung möglichst rechtlich prüfen lassen
 - [ ] Auftragsverarbeitungsvertrag zwischen Eduard und dem Betreiber des Homeservers
 - [ ] Beim Einschalten des Mailversands Abschnitt 6 der Datenschutzerklärung um Bestätigungsmails und den Mailanbieter ergänzen
-- [ ] `config.js`: Schreibweise des Namens („EM“ oder „E.M.“, dann auch `public/vorschau.png` neu erstellen)
-- [ ] `public/index.html`: zwei Platzhaltertexte unter „So läuft's“ (Schritt 2 und 3)
 - [ ] Mailversand: Anbieter festlegen (Postfach mit eigener Domain oder Gmail), einrichten und mit echtem Postfach testen
 - [ ] Auftragsverarbeitungsverträge mit Cloudflare und dem Mailanbieter
 - [ ] Access auf `/admin` und `/api/admin` beschränken, danach von außen testen
-- [ ] Zustimmung der fünf Kunden einholen, deren Bewertungen auf der Seite stehen. Kundenfotos nur mit Zustimmung ergänzen
 - [ ] Admin-App auf Eduards iPhone einrichten und testen, auch die Anmeldung über Cloudflare Access in der App
 - [ ] Kalender auf Eduards iPhone abonnieren und mit einer Testbuchung prüfen (Zugang von außen ist seit 27.12.2026 frei)
-- [ ] Texte der Leistungsseiten (`page` in `config.js`) von Eduard bestätigen lassen, vor allem Pannenhilfe: Kommt er zum Kunden, in welchem Umkreis, zu welchen Zeiten, zu welchem Preis?
 
 Nach dem Livegang:
 
@@ -269,4 +264,5 @@ Später:
 | 27.12.2026 | Cloudflare Access: `/kalender` für das Kalender-Abo freigegeben | `62604a1` |
 | 27.12.2026 | Kalender-Abo: Anleitung statt Knopf auf Android | `7f340d7` |
 | 30.12.2026 | Preise für Räderwechsel, Einlagerung und Reifenreparatur | `5581923` |
-| 31.12.2026 | Urlaub 09.01. bis 15.01.2027, Pannenhilfe als Leistung, eigene Seiten je Leistung für Suchmaschinen | dieser Commit |
+| 31.12.2026 | Urlaub 09.01. bis 15.01.2027, Pannenhilfe als Leistung, eigene Seiten je Leistung für Suchmaschinen | `04142bc` |
+| 31.12.2026 | Rückmeldung über Thomas: Impressum (Kleingewerbe, keine Umsatzsteuer-ID), Handwerkskammer, Name, Leistungstexte und Bewertungen sind geklärt und bleiben wie sie sind. Platzhalter unter „So läuft's“ übernommen | dieser Commit |
